@@ -807,7 +807,7 @@ int INCHI_DECL CheckINCHI( const char *szINCHI, const int strict )
     int ret = INCHI_VALID_NON_STANDARD;
     int ret_i2i;
     inchi_InputINCHI    inchi_inp;
-    inchi_Output        inchi_out;
+    inchi_Output        inchi_out = { 0 };
     size_t slen, pos_slash1 = 0;
     char *str = NULL;
     size_t i;
@@ -982,6 +982,9 @@ fin:if (strict)
 {
     if (NULL != str)
         inchi_free( str );
+
+    /* Round-trip result: InChI, AuxInfo, message and log buffers */
+    FreeINCHI( &inchi_out );
 }
 
     return ret;
