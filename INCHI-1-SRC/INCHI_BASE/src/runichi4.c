@@ -1533,6 +1533,50 @@ int GetProcessingWarningsOneComponentInChI( INChI *cur_INChI[],
 }
 
 
+/**
+ * @brief List input numbers of atoms flagged IMPOSSIBLE_RING_STEREO.
+ *
+ * @param pINChI         Component InChI (gives the number of atoms)
+ * @param inp_norm_data  Normalized atoms carrying the flags
+ * @param szAtoms        Receives e.g. "atoms 2,8"; truncated if too long
+ * @param len            Size of szAtoms
+ * @return Number of flagged atoms
+ */
+static int ListImpossibleRingStereo( INChI *pINChI,
+                                     INP_ATOM_DATA *inp_norm_data,
+                                     char *szAtoms,
+                                     int len )
+{
+    static const char prefix[] = "atoms ";
+    int j, n = 0, used;
+
+    strcpy( szAtoms, prefix );
+    used = (int) sizeof( prefix ) - 1;
+
+    for (j = 0; j < pINChI->nNumberOfAtoms; j++)
+    {
+        char num[16];
+        int k;
+
+        if (!( inp_norm_data->at[j].bAmbiguousStereo & IMPOSSIBLE_RING_STEREO ))
+        {
+            continue;
+        }
+
+        k = sprintf( num, "%s%d", n ? "," : "", (int) inp_norm_data->at[j].orig_at_number );
+        n++;
+        if (used + k >= len)
+        {
+            continue; /* no room: keep counting, drop the number */
+        }
+        strcpy( szAtoms + used, num );
+        used += k;
+    }
+
+    return n;
+}
+
+
 /****************************************************************************
  Treat errors/warnings
 ****************************************************************************/
@@ -1543,6 +1587,8 @@ int GetProcessingWarningsOneInChI( INChI *pINChI,
 {
     int j;
     int nAmbiguousStereoAtoms, nAmbiguousStereoBonds;
+    int nImpossible = 0;
+    char szAtoms[STR_ERR_LEN];
     nAmbiguousStereoAtoms = 0;
     nAmbiguousStereoBonds = 0;
 
@@ -1575,7 +1621,15 @@ int GetProcessingWarningsOneInChI( INChI *pINChI,
                 WarningMessage( pStrErrStruct, "bond(s)" );
             }
         }
+
+        /* GH #287: e.g. "Impossible ring stereo: atoms 2,8" */
+        nImpossible = ListImpossibleRingStereo( pINChI, inp_norm_data, szAtoms, sizeof( szAtoms ) );
+        if (nImpossible && !bNoWarnings)
+        {
+            WarningMessage( pStrErrStruct, "Impossible ring stereo:" );
+            WarningMessage( pStrErrStruct, szAtoms );
+        }
     }
 
-    return ( nAmbiguousStereoAtoms || nAmbiguousStereoBonds );
+    return ( nAmbiguousStereoAtoms || nAmbiguousStereoBonds || nImpossible );
 }

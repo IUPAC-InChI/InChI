@@ -87,6 +87,7 @@ static int set_stereo_bonds_parity( sp_ATOM *out_at, inp_ATOM *at, int at_1, inp
 static int can_be_a_stereo_atom_with_isotopic_H( inp_ATOM *at, int cur_at, int bPointedEdgeStereo, int bStereoAtZz );
 static int set_stereo_atom_parity( CANON_GLOBALS *pCG, sp_ATOM *out_at, inp_ATOM *at, int cur_at, inp_ATOM *at_removed_H, int num_removed_H,
                                   int bPointedEdgeStereo, int vABParityUnknown, int LooseTSACheck, int bStereoAtZz );
+static void MarkImpossibleRingStereo( inp_ATOM *at, sp_ATOM *at_output, int num_at );
 /*
 int get_opposite_sb_atom( inp_ATOM *at, int cur_atom, int icur2nxt, int *pnxt_atom, int *pinxt2cur, int *pinxt_sb_parity_ord );
 */
@@ -4577,6 +4578,12 @@ int set_stereo_parity( CANON_GLOBALS *pCG,
         *nMaxNumStereoBonds = num_stereo_bonds;
     }
 
+    /* Warn on ring stereo that cannot exist; parities stay as drawn (GH #287) */
+    if (num_3D_stereo_atoms > 0)
+    {
+        MarkImpossibleRingStereo( at, at_output, num_at );
+    }
+
     /*
     if ( (nMode & REQ_MODE_SC_IGN_ALL_UU )
     REQ_MODE_SC_IGN_ALL_UU
@@ -4601,6 +4608,347 @@ exit_function:
 #endif
 
     return num_3D_stereo_atoms;
+}
+
+
+/****************************************************************************
+ Impossible ring stereo (GH #287)
+
+ Two bridgeheads A and B joined by three bridges (atom chains of length
+ L >= 0; L = 0 is the fusion bond itself):
+
+           a1 ~~ bridge 1 ~~ b1
+          /                    \
+     x - A -- a2 ~~ bridge 2 ~~ b2 -- B - y
+          \                    /
+           a3 ~~ bridge 3 ~~ b3
+
+ Read each bridgehead's parity with its neighbours ordered (bridge 1,
+ bridge 2, bridge 3, exo substituent x or y). Out/out (cis for fusion)
+ always gives opposite parities; equal parities mean in/out (trans).
+ Small bicycles cannot hold that, so both atoms are flagged. The parities
+ themselves stay as drawn: InChI identifies what was drawn.
+****************************************************************************/
+
+#define RS_NUM_BRIDGES         3
+/* In/out: trans-bicyclo[4.3.1]decan-10-one (bridge sum 8) is known */
+#define RS_MAX_IN_OUT_SUM      7
+#define RS_NO_ATOM             (-1)
+
+/* Trans fusion: smallest partner ring a small ring can be trans-fused to.
+   trans-bicyclo[4.1.0]heptanes and trans-bicyclo[3.2.0]heptane are known. */
+#define RS_MIN_TRANS_PARTNER_3 6
+#define RS_MIN_TRANS_PARTNER_4 5
+
+typedef struct tagRingBridge
+{
+    int first;  /* bridge atom next to A, or B for a fusion bond */
+    int last;   /* bridge atom next to B, or A for a fusion bond */
+    int len;    /* number of atoms in the bridge */
+} RING_BRIDGE;
+
+
+/**
+ * @brief Count the neighbours of an atom that belong to its ring system.
+ *
+ * @param at  Atoms
+ * @param i   Atom index
+ * @return Number of ring-system neighbours; 0 for an acyclic atom.
+ */
+static int RingNeighCount( inp_ATOM *at, int i )
+{
+    int j, n = 0;
+
+    if (at[i].nNumAtInRingSystem < 3)
+    {
+        return 0;
+    }
+
+    for (j = 0; j < at[i].valence; j++)
+    {
+        n += ( at[at[i].neighbor[j]].nRingSystem == at[i].nRingSystem );
+    }
+
+    return n;
+}
+
+
+/**
+ * @brief Follow a bridge from bridgehead A through 2-connected ring atoms.
+ *
+ * @param at     Atoms
+ * @param A      Start bridgehead
+ * @param first  Ring neighbour of A where the bridge starts
+ * @param br     Receives the bridge; br->last is the atom before the end
+ * @return Index of the end bridgehead, or RS_NO_ATOM if the chain branches
+ *         into another ring (polycycles are skipped).
+ */
+static int WalkRingBridge( inp_ATOM *at, int A, int first, RING_BRIDGE *br )
+{
+    int prev = A, cur = first, j, next;
+
+    br->first = first;
+    br->len = 0;
+
+    /* e.g. A-C-C-B: walk C, C, stop at B (3 ring neighbours) */
+    while (RingNeighCount( at, cur ) == 2)
+    {
+        next = RS_NO_ATOM;
+        for (j = 0; j < at[cur].valence; j++)
+        {
+            int n = at[cur].neighbor[j];
+            if (n != prev && at[n].nRingSystem == at[cur].nRingSystem)
+            {
+                next = n;
+            }
+        }
+        if (next == RS_NO_ATOM || next == A)
+        {
+            return RS_NO_ATOM;
+        }
+        prev = cur;
+        cur = next;
+        br->len++;
+    }
+
+    if (RingNeighCount( at, cur ) != RS_NUM_BRIDGES)
+    {
+        return RS_NO_ATOM;
+    }
+
+    br->last = prev;
+    return cur;
+}
+
+
+/**
+ * @brief Position of a neighbour in the order the stored parity refers to.
+ *
+ * set_stereo_atom_parity() stores the parity for the order
+ * (H, neighbor[0], neighbor[1], ...); the H, implicit or explicit, is first.
+ *
+ * @param at  Atoms
+ * @param i   Stereo centre
+ * @param n   Neighbour index, or RS_NO_ATOM for the hydrogen
+ * @return Position 0..3
+ */
+static int ParityOrderPos( inp_ATOM *at, int i, int n )
+{
+    int j, has_H = ( at[i].valence == MAX_NUM_STEREO_ATOM_NEIGH - 1 );
+
+    if (n == RS_NO_ATOM)
+    {
+        return 0;
+    }
+
+    for (j = 0; j < at[i].valence; j++)
+    {
+        if (at[i].neighbor[j] == n)
+        {
+            return j + has_H;
+        }
+    }
+
+    return 0;
+}
+
+
+/**
+ * @brief Parity of a stereo centre for a given neighbour order.
+ *
+ * @param at     Atoms
+ * @param sp     Stereo atoms with computed parities
+ * @param i      Stereo centre
+ * @param order  Neighbour indexes; RS_NO_ATOM stands for the hydrogen
+ * @return 0 or 1 (even/odd), or RS_NO_ATOM if the parity is not defined
+ */
+static int ParityForOrder( inp_ATOM *at, sp_ATOM *sp, int i,
+                           const int order[MAX_NUM_STEREO_ATOM_NEIGH] )
+{
+    int pos[MAX_NUM_STEREO_ATOM_NEIGH], j, k, swaps = 0;
+    int parity = PARITY_VAL( sp[i].parity );
+
+    if (!ATOM_PARITY_WELL_DEF( parity ))
+    {
+        parity = PARITY_VAL( sp[i].parity2 );
+    }
+    if (!ATOM_PARITY_WELL_DEF( parity ))
+    {
+        return RS_NO_ATOM;
+    }
+
+    /* Count transpositions from the stored order to the requested one */
+    for (j = 0; j < MAX_NUM_STEREO_ATOM_NEIGH; j++)
+    {
+        pos[j] = ParityOrderPos( at, i, order[j] );
+    }
+    for (j = 0; j < MAX_NUM_STEREO_ATOM_NEIGH; j++)
+    {
+        for (k = j + 1; k < MAX_NUM_STEREO_ATOM_NEIGH; k++)
+        {
+            swaps += ( pos[j] > pos[k] );
+        }
+    }
+
+    /* AB_PARITY_ODD = 1, AB_PARITY_EVEN = 2 */
+    return ( parity + swaps ) % 2;
+}
+
+
+/**
+ * @brief Exo substituent of a bridgehead: the neighbour outside the ring system.
+ *
+ * @param at  Atoms
+ * @param i   Bridgehead
+ * @return Neighbour index, or RS_NO_ATOM if the fourth neighbour is a hydrogen
+ */
+static int ExoNeighbor( inp_ATOM *at, int i )
+{
+    int j;
+
+    for (j = 0; j < at[i].valence; j++)
+    {
+        if (at[at[i].neighbor[j]].nRingSystem != at[i].nRingSystem)
+        {
+            return at[i].neighbor[j];
+        }
+    }
+
+    return RS_NO_ATOM;
+}
+
+
+/**
+ * @brief Can a bicycle with these bridges hold the in/out (trans) arrangement?
+ *
+ * @param br  The three bridges
+ * @return 1 if the arrangement cannot exist, 0 otherwise
+ */
+static int IsTooSmallForInOut( const RING_BRIDGE br[RS_NUM_BRIDGES] )
+{
+    int lo = br[0].len, mid = br[1].len, hi = br[2].len, t;
+
+    /* sort lengths: lo <= mid <= hi */
+    if (lo > mid) { t = lo; lo = mid; mid = t; }
+    if (mid > hi) { t = mid; mid = hi; hi = t; }
+    if (lo > mid) { t = lo; lo = mid; mid = t; }
+
+    /* Bridged bicycle: in/out */
+    if (lo > 0)
+    {
+        return lo + mid + hi <= RS_MAX_IN_OUT_SUM;
+    }
+
+    /* Fused bicycle: trans; ring sizes mid+2 (small) and hi+2 (partner) */
+    switch (mid + 2)
+    {
+        case 3:
+            return hi + 2 < RS_MIN_TRANS_PARTNER_3;
+        case 4:
+            return hi + 2 < RS_MIN_TRANS_PARTNER_4;
+        default:
+            return 0;
+    }
+}
+
+
+/**
+ * @brief Find a bridgehead's partner and the three bridges joining them.
+ *
+ * @param at  Atoms
+ * @param A   Bridgehead candidate
+ * @param br  Receives the bridges, matched end to end
+ * @return Index of the partner bridgehead, or RS_NO_ATOM
+ */
+static int FindBridgePartner( inp_ATOM *at, int A, RING_BRIDGE br[RS_NUM_BRIDGES] )
+{
+    int j, k = 0, B = RS_NO_ATOM, end;
+
+    for (j = 0; j < at[A].valence; j++)
+    {
+        int n = at[A].neighbor[j];
+        if (at[n].nRingSystem != at[A].nRingSystem)
+        {
+            continue;
+        }
+
+        /* Fusion bond A-B: a zero-length bridge */
+        if (RingNeighCount( at, n ) == RS_NUM_BRIDGES)
+        {
+            br[k].first = n;
+            br[k].last = A;
+            br[k].len = 0;
+            end = n;
+        }
+        else
+        {
+            end = WalkRingBridge( at, A, n, &br[k] );
+        }
+
+        if (end == RS_NO_ATOM || end == A || ( B != RS_NO_ATOM && end != B ))
+        {
+            return RS_NO_ATOM;
+        }
+        B = end;
+        k++;
+    }
+
+    return k == RS_NUM_BRIDGES ? B : RS_NO_ATOM;
+}
+
+
+/**
+ * @brief Flag bridgehead pairs whose drawn stereo cannot exist (GH #287).
+ *
+ * Sets IMPOSSIBLE_RING_STEREO in bAmbiguousStereo of both bridgeheads;
+ * GetProcessingWarningsOneInChI() turns it into a warning. Parities and
+ * hence the InChI are not changed.
+ *
+ * @param at         Atoms with ring systems marked
+ * @param at_output  Stereo atoms with computed parities
+ * @param num_at     Number of atoms
+ */
+static void MarkImpossibleRingStereo( inp_ATOM *at, sp_ATOM *at_output, int num_at )
+{
+    int A;
+
+    for (A = 0; A < num_at; A++)
+    {
+        RING_BRIDGE br[RS_NUM_BRIDGES];
+        int B, k, pA, pB;
+        int ordA[MAX_NUM_STEREO_ATOM_NEIGH], ordB[MAX_NUM_STEREO_ATOM_NEIGH];
+
+        if (RingNeighCount( at, A ) != RS_NUM_BRIDGES)
+        {
+            continue;
+        }
+
+        /* Each pair once: A < B */
+        B = FindBridgePartner( at, A, br );
+        if (B == RS_NO_ATOM || B < A || !IsTooSmallForInOut( br ))
+        {
+            continue;
+        }
+
+        /* Neighbour order (bridge 1, bridge 2, bridge 3, exo) at both ends */
+        for (k = 0; k < RS_NUM_BRIDGES; k++)
+        {
+            ordA[k] = br[k].first;
+            ordB[k] = br[k].last;
+        }
+        ordA[RS_NUM_BRIDGES] = ExoNeighbor( at, A );
+        ordB[RS_NUM_BRIDGES] = ExoNeighbor( at, B );
+
+        pA = ParityForOrder( at, at_output, A, ordA );
+        pB = ParityForOrder( at, at_output, B, ordB );
+        if (pA == RS_NO_ATOM || pB == RS_NO_ATOM || pA != pB)
+        {
+            continue;
+        }
+
+        at[A].bAmbiguousStereo |= IMPOSSIBLE_RING_STEREO;
+        at[B].bAmbiguousStereo |= IMPOSSIBLE_RING_STEREO;
+    }
 }
 
 
