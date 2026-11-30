@@ -317,7 +317,7 @@ int SDFileIdentifyLabel(char *inp_line, const char *pSdfLabel)
 {
     char line[MOL_FMT_MAXLINELEN];
     char *p, *q;
-    int i, j, len, tmp1 = 0, tmp2 = 0, cnd = 0;
+    int i, j, len;
 
     if ((p = strchr(inp_line, '<')) &&
         (q = strchr(p, '>')) &&
@@ -326,28 +326,18 @@ int SDFileIdentifyLabel(char *inp_line, const char *pSdfLabel)
         memcpy(line, p + 1, len);
         line[len] = '\0';
 
-        for (i = 0; (i < len) && (cnd == 0); i++)
+        /* Trim surrounding spaces: "< name >" -> "name" */
+        for (i = 0; i < len && isspace(UCINT line[i]); i++)
         {
-            if (isspace(UCINT line[i]))
-            {
-                tmp1 = i;
-                cnd = 1;
-            }
+            ;
+        }
+        for (j = len - 1; j >= i && isspace(UCINT line[j]); j--)
+        {
+            ;
         }
 
-        cnd = 0;
-
-        for (j = len - 1; (j >= tmp1) && (cnd == 0); j--)
-        {
-            if (isspace(UCINT line[j]))
-            {
-                tmp2 = j;
-                cnd = 1;
-            }
-        }
-
-        len = tmp2 - tmp1 + 1;
-        p = line + tmp1;
+        len = j - i + 1;
+        p = line + i;
 
         if (pSdfLabel && pSdfLabel[0] && len == (int)strlen(pSdfLabel) && !inchi_memicmp(p, pSdfLabel, len))
         {
