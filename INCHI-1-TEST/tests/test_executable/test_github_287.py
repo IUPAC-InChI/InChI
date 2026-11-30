@@ -6,10 +6,11 @@ warn and still identify what was drawn (spec impossible-ring-stereo,
 RS-R1..RS-R3).
 
 Limits from the literature: trans-bicyclo[4.1.0]heptanes are known
-(Paukstelis & Kao, JACS 1972, 94, 4783), as is trans-bicyclo[3.2.0]heptane;
-in,out-bicyclo[4.3.1]decan-10-one, bridge sum 8, is known (Winkler, Hey &
-Williard, Tetrahedron Lett. 1988, 29, 4691). Every case expected to warn has
-no RDKit/MMFF 3D structure.
+(Paukstelis & Kao, JACS 1972, 94, 4783, doi:10.1021/ja00768a086), as is the
+trans-fused bicyclo[3.2.0]heptane core of humilisin E (Verma et al., JOC 2024,
+doi:10.1021/acs.joc.4c00358); in,out-bicyclo[4.3.1]decan-10-one, bridge sum 8,
+is known (Winkler, Hey & Williard, Tetrahedron Lett. 1988, 29, 4691,
+doi:10.1016/S0040-4039(00)80582-1).
 
 Only isolated bicycles are checked: a bridge that branches into a further
 ring ends the search (known limitation, see test_polycycle_not_checked).
@@ -137,6 +138,15 @@ CASES = {
         "InChI=1S/C9H16/c1-9-5-2-3-8(7-9)4-6-9/h8H,2-7H2,1H3/t8-,9+/m0/s1",
         False,
     ),
+    # 3D with explicit H: one bridgehead H moved into the cage
+    "inout_bicyclo321_3d": (
+        "InChI=1S/C8H14/c1-2-7-4-5-8(3-1)6-7/h7-8H,1-6H2/t7-,8-/m0/s1",
+        True,
+    ),
+    "outout_bicyclo321_3d": (
+        "InChI=1S/C8H14/c1-2-7-4-5-8(3-1)6-7/h7-8H,1-6H2/t7-,8+",
+        False,
+    ),
 }
 
 
@@ -177,7 +187,25 @@ def test_two_components(run_inchi_exe):
         "InChI=1S/C8H14.C6H10/c1-2-7-4-5-8(3-1)6-7;1-2-5-4-6(5)3-1"
         "/h7-8H,1-6H2;5-6H,1-4H2/t7-,8-;5-,6-/m00/s1"
     )
-    assert f"{WARNING}: atoms 9,12; atoms 3,5" in result.log
+    assert f"{WARNING}: atoms 9,12; {WARNING}: atoms 3,5" in result.log
+
+
+def test_label_per_component(run_inchi_exe):
+    # an ambiguous centre in the second component must not separate its
+    # atom list from the label
+    molfile = DATA.joinpath("ambiguous_second.mol").read_text()
+
+    result = run_inchi_exe(molfile)
+
+    assert _inchi(result.output) == (
+        "InChI=1S/C12H22.C7H9BrClF/c1-3-12(4-2)10-6-5-7-11(12)9-8-10;"
+        "8-7(9,10)6-2-4-1-5(4)3-6/h10-11H,3-9H2,1-2H3;4-6H,1-3H2"
+        "/t10-,11-;4-,5-,7+/m01/s1"
+    )
+    assert (
+        f"{WARNING}: atoms 9,12; Ambiguous stereo: center(s); "
+        f"{WARNING}: atoms 3,5"
+    ) in result.log
 
 
 @pytest.mark.xfail(strict=True, reason="polycycles are not checked (RS-R4)")
