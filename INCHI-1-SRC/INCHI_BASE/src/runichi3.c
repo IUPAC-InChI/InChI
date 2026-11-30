@@ -1663,8 +1663,12 @@ int OAD_ValidatePolymerAndPseudoElementData(ORIG_ATOM_DATA* orig_at_data,
                 /* crossing bonds present, either valid SRU or invalid copolymer */
                 if ( u->type == POLYMER_STY_COP )
                 {
-                    TREAT_ERR(err, 9026, "Polymer COP unit contains bracket-crossing bonds, not supported");
-                    goto exit_function;
+                    /* Allow COP crossing bonds only in modern polymer mode. */
+                    if (treat_polymers != POLYMERS_MODERN)
+                    {
+                        TREAT_ERR(err, 9026, "Polymer COP unit contains bracket-crossing bonds, not supported in legacy polymer mode");
+                        goto exit_function;
+                    }
                 }
                 else
                 {
