@@ -6,9 +6,9 @@ warn and still identify what was drawn (spec impossible-ring-stereo,
 RS-R1..RS-R3).
 
 Limits from the literature: trans-bicyclo[4.1.0]heptanes are known
-(Paukstelis & Kao, JACS 1972, 94, 4783, doi:10.1021/ja00768a086), as is the
-trans-fused bicyclo[3.2.0]heptane core of humilisin E (Verma et al., JOC 2024,
-doi:10.1021/acs.joc.4c00358); in,out-bicyclo[4.3.1]decan-10-one, bridge sum 8,
+(Paukstelis & Kao, JACS 1972, 94, 4783, doi:10.1021/ja00768a086), as is
+trans-bicyclo[3.2.0]heptane (Mann, Z. Chem. 1966, 6, 106,
+doi:10.1002/zfch.19660060306); in,out-bicyclo[4.3.1]decan-10-one, bridge sum 8,
 is known (Winkler, Hey & Williard, Tetrahedron Lett. 1988, 29, 4691,
 doi:10.1016/S0040-4039(00)80582-1).
 
