@@ -1538,7 +1538,8 @@ int GetProcessingWarningsOneComponentInChI( INChI *cur_INChI[],
  *
  * @param pINChI         Component InChI (gives the number of atoms)
  * @param inp_norm_data  Normalized atoms carrying the flags
- * @param szAtoms        Receives e.g. "atoms 2,8"; truncated if too long
+ * @param szAtoms        Receives e.g. "Impossible ring stereo: atoms 2,8";
+ *                       ends in "..." if too long
  * @param len            Size of szAtoms
  * @return Number of flagged atoms
  */
@@ -1547,8 +1548,10 @@ static int ListImpossibleRingStereo( INChI *pINChI,
                                      char *szAtoms,
                                      int len )
 {
-    static const char prefix[] = "atoms ";
-    int j, n = 0, used;
+    /* one string per component: AddErrorMessage would drop a repeated label */
+    static const char prefix[] = "Impossible ring stereo: atoms ";
+    static const char more[] = "...";
+    int j, n = 0, used, cut = 0;
 
     strcpy( szAtoms, prefix );
     used = (int) sizeof( prefix ) - 1;
@@ -1565,12 +1568,18 @@ static int ListImpossibleRingStereo( INChI *pINChI,
 
         k = sprintf( num, "%s%d", n ? "," : "", (int) inp_norm_data->at[j].orig_at_number );
         n++;
-        if (used + k >= len)
+        if (cut || used + k + (int) sizeof( more ) > len)
         {
-            continue; /* no room: keep counting, drop the number */
+            cut = 1; /* no room: keep counting, mark the cut once */
+            continue;
         }
         strcpy( szAtoms + used, num );
         used += k;
+    }
+
+    if (cut)
+    {
+        strcpy( szAtoms + used, more );
     }
 
     return n;
@@ -1626,7 +1635,6 @@ int GetProcessingWarningsOneInChI( INChI *pINChI,
         nImpossible = ListImpossibleRingStereo( pINChI, inp_norm_data, szAtoms, sizeof( szAtoms ) );
         if (nImpossible && !bNoWarnings)
         {
-            WarningMessage( pStrErrStruct, "Impossible ring stereo:" );
             WarningMessage( pStrErrStruct, szAtoms );
         }
     }

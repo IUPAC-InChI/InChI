@@ -4734,6 +4734,7 @@ static int WalkRingBridge( inp_ATOM *at, int A, int first, RING_BRIDGE *br )
  */
 static int ParityOrderPos( inp_ATOM *at, int i, int n )
 {
+    /* 3 neighbours: an H or a lone pair takes position 0 */
     int j, has_H = ( at[i].valence == MAX_NUM_STEREO_ATOM_NEIGH - 1 );
 
     if (n == RS_NO_ATOM)
