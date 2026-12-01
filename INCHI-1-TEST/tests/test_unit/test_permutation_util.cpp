@@ -173,9 +173,9 @@ TEST(permutation_util_testing, test_OrigAtData_Permute_atom_lists)
     ASSERT_EQ(unit->end_atom2, 0);
     const OAD_V3000 *v3000 = atom_data.v3000;
     ASSERT_EQ(v3000->atom_index_orig[0], 1);
-    ASSERT_EQ(v3000->atom_index_orig[1], 0); // GitHub issue #330
+    ASSERT_EQ(v3000->atom_index_orig[1], 2);
     ASSERT_EQ(v3000->atom_index_fin[0], 1);
-    ASSERT_EQ(v3000->atom_index_fin[1], 0); // GitHub issue #330
+    ASSERT_EQ(v3000->atom_index_fin[1], 2);
     ASSERT_EQ(v3000->n_haptic_bonds, 1);
     ASSERT_EQ(v3000->lists_haptic_bonds[0][1], 1); // metal atom
     ASSERT_EQ(v3000->lists_haptic_bonds[0][2], 1); // number of endpoints
@@ -202,9 +202,9 @@ TEST(permutation_util_testing, test_OrigAtData_Permute_atom_lists)
 
     const OAD_V3000 *permuted_v3000 = permuted_atom_data.v3000;
     EXPECT_EQ(permuted_v3000->atom_index_orig[0], 2);
-    EXPECT_EQ(permuted_v3000->atom_index_orig[1], 0);
+    EXPECT_EQ(permuted_v3000->atom_index_orig[1], 1);
     EXPECT_EQ(permuted_v3000->atom_index_fin[0], 2);
-    EXPECT_EQ(permuted_v3000->atom_index_fin[1], 0);
+    EXPECT_EQ(permuted_v3000->atom_index_fin[1], 1);
     EXPECT_EQ(permuted_v3000->lists_haptic_bonds[0][1], 2);
     EXPECT_EQ(permuted_v3000->lists_haptic_bonds[0][3], 1);
     EXPECT_EQ(permuted_v3000->lists_steabs[0][2], 2);
