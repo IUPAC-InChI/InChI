@@ -171,7 +171,7 @@ TEST(permutation_util_testing, test_OrigAtData_Permute_atom_lists)
     ASSERT_EQ(struct_read_error, 0);
 
     // Preconditions: the lists contain one-based and exceptional indices.
-    const OAD_PolymerUnit *unit = atom_data.polymer->units[0];
+    OAD_PolymerUnit *unit = atom_data.polymer->units[0];
     ASSERT_EQ(unit->cap1, 0);
     ASSERT_EQ(unit->cap2, 0);
     ASSERT_EQ(unit->end_atom1, 0);
@@ -182,6 +182,11 @@ TEST(permutation_util_testing, test_OrigAtData_Permute_atom_lists)
     ASSERT_EQ(unit->nb, 1);
     ASSERT_EQ(unit->blist[0], 1); // atoms of crossing bond 1
     ASSERT_EQ(unit->blist[1], 2);
+    unit->nbkbonds = 1;
+    unit->maxbkbonds = 1;
+    ASSERT_EQ(imat_new(unit->maxbkbonds, 2, &unit->bkbonds), 0);
+    unit->bkbonds[0][0] = 1;
+    unit->bkbonds[0][1] = 2;
     // Zz atoms are assigned during polymer analysis, not parsing, so seed them
     // before duplication (pzz must be present in both saved and permuted data).
     ASSERT_EQ(atom_data.polymer->pzz, nullptr);
@@ -222,6 +227,9 @@ TEST(permutation_util_testing, test_OrigAtData_Permute_atom_lists)
     EXPECT_EQ(permuted_unit->alist[1], 1);
     EXPECT_EQ(permuted_unit->blist[0], 2);
     EXPECT_EQ(permuted_unit->blist[1], 1);
+    ASSERT_EQ(permuted_unit->nbkbonds, 1);
+    EXPECT_EQ(permuted_unit->bkbonds[0][0], 2);
+    EXPECT_EQ(permuted_unit->bkbonds[0][1], 1);
     ASSERT_EQ(permuted_atom_data.polymer->n_pzz, 2);
     EXPECT_EQ(permuted_atom_data.polymer->pzz[0], 2);
     EXPECT_EQ(permuted_atom_data.polymer->pzz[1], 1);

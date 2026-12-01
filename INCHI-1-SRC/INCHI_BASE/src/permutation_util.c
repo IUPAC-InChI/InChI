@@ -109,6 +109,14 @@ void OrigAtData_Permute(ORIG_ATOM_DATA* permuted, ORIG_ATOM_DATA* saved, int* nu
                         unit->blist[j] = get_permuted_index(numbers, nat, unit->blist[j]);
                     }
                 }
+                if (unit->bkbonds)
+                {
+                    for (j = 0; j < unit->nbkbonds; j++)
+                    {
+                        unit->bkbonds[j][0] = get_permuted_index(numbers, nat, unit->bkbonds[j][0]);
+                        unit->bkbonds[j][1] = get_permuted_index(numbers, nat, unit->bkbonds[j][1]);
+                    }
+                }
             }
         }
     }
