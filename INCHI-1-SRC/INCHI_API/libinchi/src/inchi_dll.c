@@ -3111,7 +3111,7 @@ int SetExtOrigAtDataByInChIExtInput( OAD_Polymer **ppPolymer,
     /* V3000 Extensions */
     if (iev)
     {
-        int nn;
+        int nn, n_orig_at;
         *ppV3000 = (OAD_V3000 *) inchi_calloc( 1, sizeof( OAD_V3000 ) );
         pv = *ppV3000;
         if (!pv)
@@ -3132,25 +3132,27 @@ int SetExtOrigAtDataByInChIExtInput( OAD_Polymer **ppPolymer,
         pv->n_sterel = iev->n_sterel;
         pv->n_3d_constraints = iev->n_3d_constraints;
 
-        if (iev->atom_index_orig)
+        /* Atom index maps cover the original V3000 atom list, including star atoms (GH #330) */
+        n_orig_at = iev->n_non_star_atoms + iev->n_star_atoms;
+        if (iev->atom_index_orig && n_orig_at > 0)
         {
-            pv->atom_index_orig = (int *) inchi_calloc( nat, sizeof( int ) );
+            pv->atom_index_orig = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
             if (NULL == pv->atom_index_orig)
             {
                 err = 9001;
                 goto exitf;
             }
-            memcpy( pv->atom_index_orig, iev->atom_index_orig, nat );
+            memcpy( pv->atom_index_orig, iev->atom_index_orig, n_orig_at * sizeof( int ) );
         }
-        if (iev->atom_index_fin)
+        if (iev->atom_index_fin && n_orig_at > 0)
         {
-            pv->atom_index_fin = (int *) inchi_calloc( nat, sizeof( int ) );
+            pv->atom_index_fin = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
             if (NULL == pv->atom_index_fin)
             {
                 err = 9001;
                 goto exitf;
             }
-            memcpy( pv->atom_index_fin, iev->atom_index_fin, nat );
+            memcpy( pv->atom_index_fin, iev->atom_index_fin, n_orig_at * sizeof( int ) );
         }
         if (iev->n_haptic_bonds && iev->lists_haptic_bonds)
         {
@@ -3357,7 +3359,7 @@ int SetInChIExtInputByExtOrigAtData( OAD_Polymer     *orp,
 
     if (orv)
     {
-        int nn;
+        int nn, n_orig_at;
         *iiv = (inchi_Input_V3000 *) inchi_calloc( 1, sizeof(inchi_Input_V3000) ); /* djb-rwth: fixing the incorrect type of variable */
         if (!*iiv)
         {
@@ -3377,25 +3379,27 @@ int SetInChIExtInputByExtOrigAtData( OAD_Polymer     *orp,
         ( *iiv )->n_sterel = orv->n_sterel;
         ( *iiv )->n_3d_constraints = orv->n_3d_constraints;
 
-        if (orv->atom_index_orig)
+        /* Atom index maps cover the original V3000 atom list, including star atoms (GH #330) */
+        n_orig_at = orv->n_non_star_atoms + orv->n_star_atoms;
+        if (orv->atom_index_orig && n_orig_at > 0)
         {
-            ( *iiv )->atom_index_orig = (int *) inchi_calloc( nat, sizeof( int ) );
+            ( *iiv )->atom_index_orig = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
             if (NULL == ( *iiv )->atom_index_orig)
             {
                 err = 9001;
                 goto exitf;
             }
-            memcpy( ( *iiv )->atom_index_orig, orv->atom_index_orig, nat );
+            memcpy( ( *iiv )->atom_index_orig, orv->atom_index_orig, n_orig_at * sizeof( int ) );
         }
-        if (orv->atom_index_fin)
+        if (orv->atom_index_fin && n_orig_at > 0)
         {
-            ( *iiv )->atom_index_fin = (int *) inchi_calloc( nat, sizeof( int ) );
+            ( *iiv )->atom_index_fin = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
             if (NULL == ( *iiv )->atom_index_fin)
             {
                 err = 9001;
                 goto exitf;
             }
-            memcpy( ( *iiv )->atom_index_fin, orv->atom_index_fin, nat );
+            memcpy( ( *iiv )->atom_index_fin, orv->atom_index_fin, n_orig_at * sizeof( int ) );
         }
         if (orv->n_haptic_bonds && orv->lists_haptic_bonds)
         {

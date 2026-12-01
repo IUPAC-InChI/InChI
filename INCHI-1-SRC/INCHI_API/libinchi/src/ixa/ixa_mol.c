@@ -2491,7 +2491,7 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
     /* V3000 Extensions */
     if (v3000)
     {
-        int nn;
+        int nn, n_orig_at;
 
         molecule->v3000 = (INCHIMOL_V3000 *) inchi_calloc( 1, sizeof( INCHIMOL_V3000 ) );
 
@@ -2513,25 +2513,27 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         molecule->v3000->n_sterel = v3000->n_sterel;
         molecule->v3000->n_3d_constraints = v3000->n_3d_constraints;
 
-        if (v3000->atom_index_orig)
+        /* Atom index maps cover the original V3000 atom list, including star atoms (GH #330) */
+        n_orig_at = v3000->n_non_star_atoms + v3000->n_star_atoms;
+        if (v3000->atom_index_orig && n_orig_at > 0)
         {
-            molecule->v3000->atom_index_orig = (int *) inchi_calloc( nat, sizeof( int ) );
+            molecule->v3000->atom_index_orig = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
             if (NULL == molecule->v3000->atom_index_orig)
             {
                 STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
                 return IXA_EXT_V3000_INVALID;
             }
-            memcpy( molecule->v3000->atom_index_orig, v3000->atom_index_orig, nat );
+            memcpy( molecule->v3000->atom_index_orig, v3000->atom_index_orig, n_orig_at * sizeof( int ) );
         }
-        if (v3000->atom_index_fin)
+        if (v3000->atom_index_fin && n_orig_at > 0)
         {
-            molecule->v3000->atom_index_fin = (int *) inchi_calloc( nat, sizeof( int ) );
+            molecule->v3000->atom_index_fin = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
             if (NULL == molecule->v3000->atom_index_fin)
             {
                 STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
                 return IXA_EXT_V3000_INVALID;
             }
-            memcpy( molecule->v3000->atom_index_fin, v3000->atom_index_fin, nat );
+            memcpy( molecule->v3000->atom_index_fin, v3000->atom_index_fin, n_orig_at * sizeof( int ) );
         }
         if (v3000->n_haptic_bonds && v3000->lists_haptic_bonds)
         {
