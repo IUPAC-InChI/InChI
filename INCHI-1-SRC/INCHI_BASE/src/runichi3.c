@@ -118,6 +118,7 @@ int OrigAtData_Duplicate(ORIG_ATOM_DATA* new_orig_atom,
     AT_NUMB* nOldCompNumber = NULL;
     int k, m, nn;
     int orig_nat = orig_atom->num_inp_atoms;
+    int v3000_nat;
 
     int ret = -1; /* fail; 0 - OK */
 
@@ -278,27 +279,31 @@ int OrigAtData_Duplicate(ORIG_ATOM_DATA* new_orig_atom,
                 goto exit_function;
             }
             memcpy(new_v3000, orig_atom->v3000, sizeof(OAD_V3000));
-            if ( orig_atom->v3000->atom_index_orig )
+            /* Atom index maps cover the original V3000 atom list, including ignored star atoms (GH #330) */
+            v3000_nat = orig_atom->v3000->n_non_star_atoms + orig_atom->v3000->n_star_atoms;
+            new_v3000->atom_index_orig = NULL;
+            new_v3000->atom_index_fin = NULL;
+            if ( orig_atom->v3000->atom_index_orig && v3000_nat > 0 )
             {
-                new_v3000->atom_index_orig = (int*)inchi_calloc(orig_nat, sizeof(int));
+                new_v3000->atom_index_orig = (int*)inchi_calloc(v3000_nat, sizeof(int));
                 /* if ( NULL==new_v3000->atom_index_orig ) {TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; } */
                 if ( !new_v3000->atom_index_orig )
                 {
                     inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
                     goto exit_function;
                 }
-                memcpy(new_v3000->atom_index_orig, orig_atom->v3000->atom_index_orig, orig_nat * sizeof(int));
+                memcpy(new_v3000->atom_index_orig, orig_atom->v3000->atom_index_orig, v3000_nat * sizeof(int));
             }
-            if ( orig_atom->v3000->atom_index_fin )
+            if ( orig_atom->v3000->atom_index_fin && v3000_nat > 0 )
             {
-                new_v3000->atom_index_fin = (int*)inchi_calloc(orig_nat, sizeof(int));
+                new_v3000->atom_index_fin = (int*)inchi_calloc(v3000_nat, sizeof(int));
                 /* if ( NULL==new_v3000->atom_index_fin ) {TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; } */
                 if ( !new_v3000->atom_index_fin )
                 {
                     inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
                     goto exit_function;
                 }
-                memcpy(new_v3000->atom_index_fin, orig_atom->v3000->atom_index_fin, orig_nat * sizeof(int));
+                memcpy(new_v3000->atom_index_fin, orig_atom->v3000->atom_index_fin, v3000_nat * sizeof(int));
             }
             if ( orig_atom->v3000->n_haptic_bonds && orig_atom->v3000->lists_haptic_bonds )
             {
