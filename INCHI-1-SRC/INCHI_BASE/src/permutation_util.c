@@ -115,13 +115,11 @@ void OrigAtData_Permute(ORIG_ATOM_DATA* permuted, ORIG_ATOM_DATA* saved, int* nu
     if (saved->v3000 && permuted->v3000)
     {
         OAD_V3000* v3000 = permuted->v3000;
-        if (saved->v3000->atom_index_orig && v3000->atom_index_orig)
-        {
-            for (k = 0; k < nat; k++)
-            {
-                v3000->atom_index_orig[k] = get_permuted_index(numbers, nat, v3000->atom_index_orig[k]);
-            }
-        }
+        /*
+            atom_index_orig holds the atom IDs as supplied in the input file (labels,
+            not positions) and is left unchanged. Remapping atom_index_fin keeps the
+            pair a valid "original ID -> new atom number" lookup.
+        */
         if (saved->v3000->atom_index_fin && v3000->atom_index_fin)
         {
             for (k = 0; k < nat; k++)

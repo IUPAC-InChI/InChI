@@ -227,8 +227,8 @@ TEST(permutation_util_testing, test_OrigAtData_Permute_atom_lists)
     EXPECT_EQ(permuted_atom_data.polymer->pzz[1], 1);
 
     const OAD_V3000 *permuted_v3000 = permuted_atom_data.v3000;
-    EXPECT_EQ(permuted_v3000->atom_index_orig[0], 2);
-    EXPECT_EQ(permuted_v3000->atom_index_orig[1], 1);
+    EXPECT_EQ(permuted_v3000->atom_index_orig[0], 1);
+    EXPECT_EQ(permuted_v3000->atom_index_orig[1], 2);
     EXPECT_EQ(permuted_v3000->atom_index_fin[0], 2);
     EXPECT_EQ(permuted_v3000->atom_index_fin[1], 1);
     EXPECT_EQ(permuted_v3000->lists_haptic_bonds[0][1], 2);
