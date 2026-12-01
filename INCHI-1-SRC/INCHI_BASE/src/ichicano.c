@@ -1035,7 +1035,7 @@ int UpdateFullLinearCT( int num_atoms,
     AT_NUMB      *nEndpointAtomNumber = NULL;
 
     int  nCTLen = 0, nCTLenAtOnly = 0;
-    
+
 
     AT_NUMB         r_neigh;
     AT_NUMB        *LinearCT = pCS->LinearCT;
@@ -1167,7 +1167,7 @@ int UpdateFullLinearCT( int num_atoms,
         ********************************************************/
 
         /* sort endpoints */
-        if (t_group_info) 
+        if (t_group_info)
             nEndpointAtomNumber = t_group_info->nEndpointAtomNumber + (int) t_group[i].nFirstEndpointAtNoPos; /* djb-rwth: fixing a NULL pointer dereference */
         pCG->m_pn_RankForSort = nRank;
         if (t_group + i) /* djb-rwth: ignoring GCC warning */
@@ -1179,7 +1179,7 @@ int UpdateFullLinearCT( int num_atoms,
             /* rank = (new current atom Rank) */
             if (nEndpointAtomNumber + k) /* djb-rwth: fixing a NULL pointer dereference; ignoring GCC warning */
             {
-                if ((int)(r_neigh = (AT_NUMB)nRank[(int)nEndpointAtomNumber[k]]) CT_NEIGH_SMALLER_THAN rank) 
+                if ((int)(r_neigh = (AT_NUMB)nRank[(int)nEndpointAtomNumber[k]]) CT_NEIGH_SMALLER_THAN rank)
                 {
                     if (CHECK_OVERFLOW(nCTLen, pCS->nMaxLenLinearCT))
                     {
@@ -1984,10 +1984,14 @@ VII. Optimize isotopic stereo descriptors (optimized)
             pCS->nLenLinearCTStereoCarbInv =
             pCS->nLenLinearCTStereoCarb = pCS2->nLenLinearCTStereoCarb;
 
-        if (pCS->nLenLinearCTStereoDble > 0 || pCS->nLenLinearCTStereoCarb > 0)
+        /* Copy previous results, the canonical stereo CT. */
+        if (pCS->nLenLinearCTStereoDble > 0)
         {
-            /* copy previous results, the canonical stereo CT */
             memcpy(pCS->LinearCTStereoDble, pCS2->LinearCTStereoDble, pCS->nLenLinearCTStereoDble * sizeof(pCS->LinearCTStereoDble[0]));
+        }
+
+        if (pCS->nLenLinearCTStereoCarb > 0)
+        {
             memcpy(pCS->LinearCTStereoCarb, pCS2->LinearCTStereoCarb, pCS->nLenLinearCTStereoCarb * sizeof(pCS->LinearCTStereoCarb[0]));
         }
         memcpy(nCanonRankStereoInv, nCanonRankStereo, num_max * sizeof(nCanonRankStereoInv[0]));

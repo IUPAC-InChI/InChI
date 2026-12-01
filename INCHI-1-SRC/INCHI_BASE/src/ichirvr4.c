@@ -1301,31 +1301,7 @@ int NormalizeAndCompare(CANON_GLOBALS* pCG,
         iRevrInChI = 0;
     }
 
-    /* Intercept and correct non-polymer Zz to Zy if applicable */
-    if (pStruct->n_zy && pStruct->n_pzz)
-    {
-        if (pStruct->pOneINChI[iRevrInChI]->szHillFormula)
-        {
-            INCHI_IOS_STRING temp_string_container;
-            INCHI_IOS_STRING* strbuf = &temp_string_container;
-            int len0 = strlen(pStruct->pOneINChI[iRevrInChI]->szHillFormula);
-            if (inchi_strbuf_init(strbuf, len0 + 1, len0 + 1) > 0)
-            {
-                inchi_strbuf_printf(strbuf, "%-s", pStruct->pOneINChI[iRevrInChI]->szHillFormula);
-            }
-            MergeZzInHillFormula(strbuf);
-            if (strbuf->nUsedLength > len0 + 1)
-            {
-                char* ctmp; /* djb-rwth: supplementary variable */
-                ctmp = (char*)inchi_realloc(pStruct->pOneINChI[iRevrInChI]->szHillFormula, (long long)strbuf->nUsedLength + 1); /* djb-rwth: cast operator added */
-                if (ctmp != NULL) /* djb-rwth: NULL pointer must not be assigned to pStruct->pOneINChI[iRevrInChI]->szHillFormula */
-                    pStruct->pOneINChI[iRevrInChI]->szHillFormula = ctmp;
-            }
-            strcpy(pStruct->pOneINChI[iRevrInChI]->szHillFormula, strbuf->pStr);
-            inchi_strbuf_close(strbuf);
-        }
-    }
-
+    /* @nnuk: redundant logic removed and replaced by the implementation in MakeOneInChIOutOfStrFromINChI()*/
 
     /************************************************************/
     /* compare                                                  */

@@ -540,7 +540,7 @@ int CreateCompositeNormAtom( COMP_ATOM_DATA *composite_norm_data,
 
 void EditINCHI_HidePolymerZz( INCHI_IOSTREAM *out, int n_pzz, int n_zy );
 
-
+void MergeZzInStrHillFormulaComponent(char* s);
 
 
 /* MISCELLANEOUS */

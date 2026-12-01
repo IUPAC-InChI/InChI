@@ -8425,6 +8425,11 @@ int ParseSegmentMobileH(const char* str,
                     goto exit_function;
                 }
                 */
+                /* Release the previous hydrogen array before replacing it. */
+                if (pInChI[i].nNum_H)
+                {
+                    inchi_free(pInChI[i].nNum_H);
+                }
                 pInChI[i].nNum_H = pi_nnh1;
                 /*
                 }

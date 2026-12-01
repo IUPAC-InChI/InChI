@@ -199,8 +199,6 @@ static void inchi_sort_int_pair_ascending(int *a, int *b);
 
 /* djb-rwth: removing redundant code */
 
-static void MergeZzInStrHillFormulaComponent(char *s);
-
 /*
     Local constants
 */
