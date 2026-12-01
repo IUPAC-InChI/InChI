@@ -346,3 +346,10 @@ def test_ghi_254_invalid_polymer_layer(polymer_layer, run_inchi_exe):
         "syntax error (-2) in polymer_layer" in result.log.lower()
         or "conversion failed" in result.log.lower()
     ), result.log
+def test_inchi2inchi_enhanced_stereo_keeps_stereo(run_inchi_exe):
+    """-InChI2InChI has no input structure; the /s printer must not need one."""
+    inchi = "InChI=1S/C4H9Br/c1-3-4(2)5/h4H,3H2,1-2H3/t4-/m0/s1"
+
+    result = run_inchi_exe(inchi + "\n", "-InChI2InChI -EnhancedStereochemistry")
+
+    assert result.output.splitlines()[-1] == inchi.replace("InChI=1S/", "InChI=1B/")
