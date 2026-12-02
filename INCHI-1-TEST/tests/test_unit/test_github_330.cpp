@@ -8,6 +8,7 @@ extern "C"
 #include "../../../INCHI-1-SRC/INCHI_BASE/src/inpdef.h"
 #include "../../../INCHI-1-SRC/INCHI_BASE/src/ichi_io.h"
 #include "../../../INCHI-1-SRC/INCHI_BASE/src/ichimain.h"
+#include "../../../INCHI-1-SRC/INCHI_API/libinchi/src/v3000_map.h"
 }
 
 // V3000 star atoms are ignored when polymers are not treated, but the
@@ -129,6 +130,7 @@ TEST(test_github_330, get_inchi_ex_accepts_v3000_index_maps)
             v3000.n_non_star_atoms = 0;
             v3000.n_star_atoms = 0;
         }
+
         else if (scenario == 2)
         {
             v3000.n_non_star_atoms = 1;
@@ -145,4 +147,28 @@ TEST(test_github_330, get_inchi_ex_accepts_v3000_index_maps)
         EXPECT_EQ(fin[2], -1);
         FreeINCHI(&output);
     }
+}
+
+TEST(test_github_330, maps_without_counts_use_the_input_atom_count)
+{
+    EXPECT_EQ(2, V3000MapLength(2, 0, 0, true));
+}
+
+TEST(test_github_330, rejects_map_counts_inconsistent_with_input)
+{
+    int index = 1;
+    inchi_Input_V3000 v3000{};
+    v3000.atom_index_fin = &index;
+    v3000.n_star_atoms = 1;
+    inchi_Atom atom{};
+    std::strcpy(atom.elname, "C");
+    atom.num_iso_H[0] = -1;
+    inchi_InputEx input{};
+    input.atom = &atom;
+    input.num_atoms = 1;
+    input.v3000 = &v3000;
+    inchi_Output output{};
+    int result = GetINCHIEx(&input, &output);
+    EXPECT_TRUE(result == inchi_Ret_ERROR || result == inchi_Ret_FATAL) << result;
+    FreeINCHI(&output);
 }
