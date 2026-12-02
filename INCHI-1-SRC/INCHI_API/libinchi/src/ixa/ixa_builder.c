@@ -10,6 +10,7 @@
 #include "../../../../INCHI_BASE/src/bcf_s.h"
 #include "ixa_status.h"
 #include "ixa_mol.h"
+#include "../v3000_map.h"
 #include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1364,8 +1365,6 @@ void INCHI_DECL IXA_INCHIBUILDER_SetMolecule( IXA_STATUS_HANDLE hStatus,
         INCHIMOL* molecule = MOL_Unpack( hStatus, hMolecule );
         if (molecule)
         {
-            int nat = IXA_MOL_GetNumAtoms( hStatus, hMolecule );
-
             /* Polymer */
             if (molecule->polymer)
             {
@@ -1445,8 +1444,16 @@ void INCHI_DECL IXA_INCHIBUILDER_SetMolecule( IXA_STATUS_HANDLE hStatus,
             /* V3000 */
             if (molecule->v3000)
             {
-                int nn;
+                int nn, n_orig_at;
 
+                n_orig_at = V3000MapLength( builder->molecule.num_atoms, molecule->v3000->n_non_star_atoms,
+                                            molecule->v3000->n_star_atoms,
+                                            molecule->v3000->atom_index_orig || molecule->v3000->atom_index_fin );
+                if (n_orig_at < 0)
+                {
+                    STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "Invalid V3000 atom counts" );
+                    return;
+                }
                 builder->molecule.v3000 = (inchi_Input_V3000 *) inchi_calloc( 1, sizeof( inchi_Input_V3000 ) );
                 if (!builder->molecule.v3000)
                 {
@@ -1459,32 +1466,33 @@ void INCHI_DECL IXA_INCHIBUILDER_SetMolecule( IXA_STATUS_HANDLE hStatus,
                 builder->molecule.v3000->n_haptic_bonds = molecule->v3000->n_haptic_bonds;
                 builder->molecule.v3000->n_non_haptic_bonds = molecule->v3000->n_non_haptic_bonds;
                 builder->molecule.v3000->n_sgroups = molecule->v3000->n_sgroups;
-                builder->molecule.v3000->n_non_star_atoms = molecule->v3000->n_non_star_atoms;
+                builder->molecule.v3000->n_non_star_atoms = n_orig_at - molecule->v3000->n_star_atoms;
                 builder->molecule.v3000->n_star_atoms = molecule->v3000->n_star_atoms;
                 builder->molecule.v3000->n_steabs = molecule->v3000->n_steabs;
                 builder->molecule.v3000->n_sterac = molecule->v3000->n_sterac;
                 builder->molecule.v3000->n_sterel = molecule->v3000->n_sterel;
                 builder->molecule.v3000->n_3d_constraints = molecule->v3000->n_3d_constraints;
 
-                if (molecule->v3000->atom_index_orig)
+                /* Atom index maps cover the original V3000 atom list, including star atoms (GH #330) */
+                if (molecule->v3000->atom_index_orig && n_orig_at > 0)
                 {
-                    builder->molecule.v3000->atom_index_orig = (int *) inchi_calloc( nat, sizeof( int ) );
+                    builder->molecule.v3000->atom_index_orig = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
                     if (NULL == builder->molecule.v3000->atom_index_orig)
                     {
                         STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "Out of memory" );
                         return;
                     }
-                    memcpy( builder->molecule.v3000->atom_index_orig, molecule->v3000->atom_index_orig, nat );
+                    memcpy( builder->molecule.v3000->atom_index_orig, molecule->v3000->atom_index_orig, n_orig_at * sizeof( int ) );
                 }
-                if (molecule->v3000->atom_index_fin)
+                if (molecule->v3000->atom_index_fin && n_orig_at > 0)
                 {
-                    builder->molecule.v3000->atom_index_fin = (int *) inchi_calloc( nat, sizeof( int ) );
+                    builder->molecule.v3000->atom_index_fin = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
                     if (NULL == builder->molecule.v3000->atom_index_fin)
                     {
                         STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "Out of memory" );
                         return;
                     }
-                    memcpy( builder->molecule.v3000->atom_index_fin, molecule->v3000->atom_index_fin, nat );
+                    memcpy( builder->molecule.v3000->atom_index_fin, molecule->v3000->atom_index_fin, n_orig_at * sizeof( int ) );
                 }
                 if (molecule->v3000->n_haptic_bonds && molecule->v3000->lists_haptic_bonds)
                 {
