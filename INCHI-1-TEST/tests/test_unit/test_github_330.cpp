@@ -1,7 +1,10 @@
 #include <gtest/gtest.h>
+#include <array>
+#include <cstring>
 
 extern "C"
 {
+#include "../../../INCHI-1-SRC/INCHI_BASE/src/inchi_api.h"
 #include "../../../INCHI-1-SRC/INCHI_BASE/src/inpdef.h"
 #include "../../../INCHI-1-SRC/INCHI_BASE/src/ichi_io.h"
 #include "../../../INCHI-1-SRC/INCHI_BASE/src/ichimain.h"
@@ -97,4 +100,49 @@ TEST(test_github_330, duplicate_copies_full_index_maps)
     inchi_ios_close(&input_stream);
     FreeOrigAtData(&atom_data);
     FreeOrigAtData(&duplicate);
+}
+
+TEST(test_github_330, get_inchi_ex_accepts_v3000_index_maps)
+{
+    inchi_Atom atom{};
+    std::strcpy(atom.elname, "C");
+    atom.num_iso_H[0] = -1;
+    std::array<int, 3> orig{{1, 2, 3}};
+    std::array<int, 3> fin{{1, -1, -1}};
+    inchi_Input_V3000 v3000{};
+    v3000.n_non_star_atoms = 1;
+    v3000.n_star_atoms = 2;
+    v3000.atom_index_orig = orig.data();
+    v3000.atom_index_fin = fin.data();
+    char options = '\0';
+    inchi_InputEx input{};
+    input.atom = &atom;
+    input.num_atoms = 1;
+    input.szOptions = &options;
+    input.v3000 = &v3000;
+
+    for (int scenario = 0; scenario < 3; ++scenario)
+    {
+        SCOPED_TRACE(scenario);
+        if (scenario == 1)
+        {
+            v3000.n_non_star_atoms = 0;
+            v3000.n_star_atoms = 0;
+        }
+        else if (scenario == 2)
+        {
+            v3000.n_non_star_atoms = 1;
+            v3000.n_star_atoms = 2;
+            v3000.atom_index_orig = nullptr;
+            v3000.atom_index_fin = nullptr;
+        }
+
+        inchi_Output output{};
+        int result = GetINCHIEx(&input, &output);
+        EXPECT_EQ(result, inchi_Ret_OKAY) << (output.szMessage ? output.szMessage : "");
+        EXPECT_STREQ(output.szInChI, "InChI=1S/CH4/h1H4");
+        EXPECT_EQ(orig[2], 3);
+        EXPECT_EQ(fin[2], -1);
+        FreeINCHI(&output);
+    }
 }
