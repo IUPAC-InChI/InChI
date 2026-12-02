@@ -493,7 +493,9 @@ typedef struct inchi_Input_V3000
 {
     int n_non_star_atoms;
     int n_star_atoms;
-    /* atom_index_orig/atom_index_fin have n_non_star_atoms + n_star_atoms entries */
+    /* Each non-NULL index map must have n_non_star_atoms + n_star_atoms int entries,
+       including ignored star atoms; n_non_star_atoms must match num_atoms.
+       If both counts are zero, each supplied map must have num_atoms entries. */
     int* atom_index_orig;       /* Index as supplied for atoms                      */
     int* atom_index_fin;        /* = index or -1 for star atom                      */
     int n_sgroups;              /* Not used yet.                                    */

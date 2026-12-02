@@ -17,6 +17,7 @@
 #include "../../../../INCHI_BASE/src/bcf_s.h"
 
 #include "ixa_mol.h"
+#include "../v3000_map.h"
 #include "ixa_status.h"
 
 static const char* Elements[] =
@@ -2398,6 +2399,7 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
                                            int                  nat )
 {
     int    n, k, m, err = 0;
+    int n_orig_at = 0;
 
     INCHIMOL* molecule = MOL_Unpack( hStatus, hMolecule );
     if (!molecule)
@@ -2405,6 +2407,16 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         return 0;
     }
 
+    if (v3000)
+    {
+        n_orig_at = V3000MapLength( nat, v3000->n_non_star_atoms, v3000->n_star_atoms,
+                                    v3000->atom_index_orig || v3000->atom_index_fin );
+        if (n_orig_at < 0)
+        {
+            STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "Invalid V3000 atom counts" );
+            return IXA_EXT_V3000_INVALID;
+        }
+    }
     if (polymer && polymer->n)
     {
         n = polymer->n;
@@ -2491,7 +2503,7 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
     /* V3000 Extensions */
     if (v3000)
     {
-        int nn, n_orig_at;
+        int nn;
 
         molecule->v3000 = (INCHIMOL_V3000 *) inchi_calloc( 1, sizeof( INCHIMOL_V3000 ) );
 
@@ -2506,7 +2518,7 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         molecule->v3000->n_haptic_bonds = v3000->n_haptic_bonds;
         molecule->v3000->n_non_haptic_bonds = v3000->n_non_haptic_bonds;
         molecule->v3000->n_sgroups = v3000->n_sgroups;
-        molecule->v3000->n_non_star_atoms = v3000->n_non_star_atoms;
+        molecule->v3000->n_non_star_atoms = n_orig_at - v3000->n_star_atoms;
         molecule->v3000->n_star_atoms = v3000->n_star_atoms;
         molecule->v3000->n_steabs = v3000->n_steabs;
         molecule->v3000->n_sterac = v3000->n_sterac;
@@ -2514,7 +2526,6 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         molecule->v3000->n_3d_constraints = v3000->n_3d_constraints;
 
         /* Atom index maps cover the original V3000 atom list, including star atoms (GH #330) */
-        n_orig_at = v3000->n_non_star_atoms + v3000->n_star_atoms;
         if (v3000->atom_index_orig && n_orig_at > 0)
         {
             molecule->v3000->atom_index_orig = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
