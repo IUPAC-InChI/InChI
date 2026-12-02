@@ -98,8 +98,11 @@ TEST(test_github_330, duplicate_copies_full_index_maps)
     EXPECT_NE(duplicate.v3000->atom_index_fin, atom_data.v3000->atom_index_fin);
     expect_index_maps(duplicate.v3000, EXPECTED_ORIG, EXPECTED_FIN);
 
+    // Replace an owned copy, then verify it outlives the source.
+    ASSERT_EQ(OrigAtData_Duplicate(&duplicate, &atom_data), 0);
     inchi_ios_close(&input_stream);
     FreeOrigAtData(&atom_data);
+    expect_index_maps(duplicate.v3000, EXPECTED_ORIG, EXPECTED_FIN);
     FreeOrigAtData(&duplicate);
 }
 
