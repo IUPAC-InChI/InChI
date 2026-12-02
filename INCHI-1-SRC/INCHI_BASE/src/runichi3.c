@@ -3536,7 +3536,7 @@ void OAD_Polymer_SetAtProps(OAD_Polymer* pd,
                 {
                     index = cano_nums[atnum] + 1;
                 }
-                if ( aprops[index].ring_num == i )
+                if ( at[k].el_number < err2_len && aprops[index].ring_num == i )
                 {
                     erank = erank_rule2[at[k].el_number];
                     if ( erank > max_erank )

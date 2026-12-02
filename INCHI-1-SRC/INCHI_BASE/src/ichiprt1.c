@@ -4324,12 +4324,6 @@ static int OutputINCHI_PolymerLayer_SingleUnit(OAD_PolymerUnit *u,
     {
         int crossing_bond;
 
-        if (!u->blist)
-        {
-            err = 12;
-            goto exit_function;
-        }
-
         /* Print all crossing bonds of a multi-ended polymer unit. */
         inchi_strbuf_printf(strbuf, "(");
 
@@ -4338,17 +4332,7 @@ static int OutputINCHI_PolymerLayer_SingleUnit(OAD_PolymerUnit *u,
             int cap = u->blist[2 * crossing_bond];
             int end = u->blist[2 * crossing_bond + 1];
 
-            /* Each crossing bond must connect an external cap to the unit. */
-            if (is_in_the_ilist(u->alist, cap, u->na) ||
-                !is_in_the_ilist(u->alist, end, u->na))
-            {
-                err = 12;
-                goto exit_function;
-            }
-
-            inchi_strbuf_printf(strbuf, "%s%-d-%-d",
-                crossing_bond == 0 ? "" : ",",
-                cap, end);
+            inchi_strbuf_printf(strbuf, "%s%-d-%-d", crossing_bond == 0 ? "" : ",", cap, end);
         }
 
         inchi_strbuf_printf(strbuf, ")");

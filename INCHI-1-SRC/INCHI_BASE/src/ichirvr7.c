@@ -1181,6 +1181,14 @@ int AllInchiToStructure(INCHI_CLOCK* ic,
             iAtNoOffset = 0;
             for (k = 0; k < cur_num_comp; k++)
             {
+                /* Polymer atom numbers refer to the Mobile-H layer.
+                 * Include preceding components even if their reverse
+                 * conversion was skipped.
+                 */
+                if (k > 0 && k - 1 < pOneInput->nNumComponents[iInchiRec][TAUT_YES])
+                {
+                    iAtNoOffset += pOneInput->pInpInChI[iInchiRec][TAUT_YES][k - 1].nNumberOfAtoms;
+                }
                 /* components */
                 if ((!iMobileH && !pOneInput->pInpInChI[iInchiRec][iMobileH][k].nNumberOfAtoms) ||
                     pOneInput->pInpInChI[iInchiRec][iMobileH][k].bDeleted ||
@@ -1228,7 +1236,7 @@ int AllInchiToStructure(INCHI_CLOCK* ic,
                 /****************************************************/
 
                 ret = InChI2Atom(ic, pCG, ip, sd, szCurHdr, num_inp, pStruct[iInchiRec][iMobileH] + k, k,
-                    iAtNoOffset /* 0*/, bCurI2A_Flag, bHasSomeFixedH, pOneInput);
+                    iAtNoOffset, bCurI2A_Flag, bHasSomeFixedH, pOneInput);
                 pStruct[iInchiRec][iMobileH][k].nLink = pOneInput->pInpInChI[iInchiRec][iMobileH][k].nLink;
                 if (ret < 0)
                 {
@@ -1247,7 +1255,6 @@ int AllInchiToStructure(INCHI_CLOCK* ic,
                     ret = 0; /* force to ignore the errors for now !!!! */
                     num_err++;
                 }
-                iAtNoOffset += pOneInput->pInpInChI[iInchiRec][iMobileH][k].nNumberOfAtoms;
             } /* k-th component */
         }
     }

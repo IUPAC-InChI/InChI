@@ -2420,10 +2420,14 @@ VII. Optimize isotopic stereo descriptors (optimized)
             pCS->nLenLinearCTStereoCarbInv =
             pCS->nLenLinearCTStereoCarb = pCS2->nLenLinearCTIsotopicStereoCarb;
 
-        if (pCS->nLenLinearCTStereoDble > 0 || pCS->nLenLinearCTStereoCarb > 0)
+        /* Copy previous results, the canonical stereo CT. */
+        if (pCS->nLenLinearCTStereoDble > 0)
         {
-            /* copy previous results, the canonical stereo CT */
             memcpy(pCS->LinearCTStereoDble, pCS2->LinearCTIsotopicStereoDble, pCS->nLenLinearCTStereoDble * sizeof(pCS->LinearCTStereoDble[0]));
+        }
+
+        if (pCS->nLenLinearCTStereoCarb > 0)
+        {
             memcpy(pCS->LinearCTStereoCarb, pCS2->LinearCTIsotopicStereoCarb, pCS->nLenLinearCTStereoCarb * sizeof(pCS->LinearCTStereoCarb[0]));
         }
         memcpy(nCanonRankIsotopicStereoInv, nCanonRankIsotopicStereo, num_max * sizeof(nCanonRankIsotopicStereoInv[0]));

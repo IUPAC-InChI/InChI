@@ -377,7 +377,14 @@ M  END
     ExpectedPolymersInChI(molblock, "InChI=1B/C6H5O7Zz3/c7-3(11-14)1-6(10,5(9)13-16)2-4(8)12-15/h10H,1-2H2/z101-1-13(14-11,15-12,16-13)", 0);
 }
 
-/* GitHub issue # 254 - Ladder polymer with four crossing bonds */
+/* GitHub issue # 254 - Ladder polymer with four crossing bonds
+ * These two ladder polymer representations below document the known
+ * bracket-placement dependence of multi-ended SRUs.
+ * Rings form between successive repeating units rather than
+ * within the individual units.
+ * Different InChIs are expected because CRU folding and
+ * frame-shift analysis are skipped for multi-ended SRUs.
+ */
 TEST(test_polymers, test_GHI_254_LadderPolymer_01)
 {
     const char* molblock = R"(
@@ -455,6 +462,55 @@ M  END
 )";
 
     ExpectedPolymersInChI(molblock, "InChI=1B/C3H5NOZz4/c6-1-5-3(8)2(7)4-9/h2-4H,1H2/z101-1-5(6-1,7-2,8-3,9-4)", 0);
+}
+
+/*
+ * Verify a four-ended SRU containing an internal aromatic ring.
+ * All four crossing bonds and the ring connectivity must be
+ * preserved in the generated InChI.
+ */
+TEST(test_polymers, test_GHI_254_InternalRing)
+{
+    const char* molblock = R"(GHI254 Four-ended SRU with internal ring
+  InChI regression test
+
+  0  0  0     0  0            999 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 10 10 1 0 0
+M  V30 BEGIN ATOM
+M  V30 1 C 1.5000 0.0000 0.0000 0
+M  V30 2 C 0.7500 1.2990 0.0000 0
+M  V30 3 C -0.7500 1.2990 0.0000 0
+M  V30 4 C -1.5000 0.0000 0.0000 0
+M  V30 5 C -0.7500 -1.2990 0.0000 0
+M  V30 6 C 0.7500 -1.2990 0.0000 0
+M  V30 7 * 3.0000 0.0000 0.0000 0
+M  V30 8 * 1.5000 2.5980 0.0000 0
+M  V30 9 * -3.0000 0.0000 0.0000 0
+M  V30 10 * -1.5000 -2.5980 0.0000 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 2 1 2
+M  V30 2 1 2 3
+M  V30 3 2 3 4
+M  V30 4 1 4 5
+M  V30 5 2 5 6
+M  V30 6 1 6 1
+M  V30 7 1 1 7
+M  V30 8 1 2 8
+M  V30 9 1 4 9
+M  V30 10 1 5 10
+M  V30 END BOND
+M  V30 BEGIN SGROUP
+M  V30 1 SRU 0 ATOMS=(6 1 2 3 4 5 6) XBONDS=(4 7 8 9 10) CONNECT=HT LABEL=n
+M  V30 END SGROUP
+M  V30 END CTAB
+M  END
+)";
+
+    const char* expected_inchi = "InChI=1B/C6H2Zz4/c7-3-1-4(8)6(10)2-5(3)9/h1-2H/z101-1-6(7-3,8-4,9-5,10-6)";
+
+    ExpectedPolymersInChI(molblock, expected_inchi, 0);
 }
 
 /* GitHub issue #253: Polymer with defined and undefined end groups */

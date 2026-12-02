@@ -1301,8 +1301,6 @@ int NormalizeAndCompare(CANON_GLOBALS* pCG,
         iRevrInChI = 0;
     }
 
-    /* @nnuk: redundant logic removed and replaced by the implementation in MakeOneInChIOutOfStrFromINChI()*/
-
     /************************************************************/
     /* compare                                                  */
     /************************************************************/

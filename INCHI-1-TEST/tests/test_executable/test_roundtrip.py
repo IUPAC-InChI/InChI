@@ -251,6 +251,34 @@ def test_inchi2inchi_unknown_class_letter_gets_no_mi_marker(run_inchi_exe):
             "-Polymers -NPZz -FixedH",
             id="mixed_sru_fixed_h",
         ),
+        pytest.param(
+            "InChI=1N/C4H10N2O.C2H4OZz2/c1-2-3(7)4(5)6;4-2-1-3-5"
+            "/h3,7H,2H2,1H3,(H3,5,6);1-2H2"
+            "/z101-2-3(1-2,4-3,7-3);101-8-10(12-10,11-9)"
+            "/f/h5H,6H2;",
+            "-Polymers -NPZz -FixedH",
+            id="multi_ended_fixed_h_second_polymer_component",
+        ),
+        pytest.param(
+            "InChI=1N/2C4H10N2O.C2H4OZz2/c2*1-2-3(7)4(5)6;4-2-1-3-5"
+            "/h2*3,7H,2H2,1H3,(H3,5,6);1-2H2"
+            "/z101-2-3(1-2,4-3,7-3);101-15-17(19-17,18-16)"
+            "/i5+1;5-1;"
+            "/f/h2*5H,6H2;/i6-1;5+1;/o(1,2)",
+            "-Polymers -NPZz -FixedH",
+            id="multi_ended_fixed_h_component_transposition",
+        ),
+        pytest.param(
+            "InChI=1B/C3H6NOZz3/c6-1-3(8)5-4-2-7/h3-4H,1-2H2"
+            "/z101-2,4(5-4,7-2);101-1,3,5,8(4-5,6-1)",
+            "-Polymers -NPZz",
+            id="two_ended_sru_with_mixed_caps",
+        ),
+        pytest.param(
+            "InChI=1B/C6H2Zz4/c7-3-1-4(8)6(10)2-5(3)9/h1-2H/z101-1-6(7-3,8-4,9-5,10-6)",
+            "-Polymers -NPZz",
+            id="four_ended_sru_internal_ring",
+        ),
     ],
 )
 def test_ghi_254_polymer_roundtrip(inchi, options, run_inchi_exe):
@@ -294,58 +322,63 @@ def test_ghi_254_legacy_polymer_rejection(run_inchi_exe):
     assert "Finished processing 1 structure: 1 error" in result.log
 
 
-# GitHub issue #254: Reject malformed multi-ended polymer layers.
 @pytest.mark.parametrize(
-    "polymer_layer",
+    "polymer_layer, expected_error",
     [
         pytest.param(
             "/z101-1-13(14-11,14-11,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
             id="duplicate_cap",
         ),
         pytest.param(
             "/z101-1-13(1-11,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
             id="cap_inside_sru",
         ),
         pytest.param(
             "/z101-1-13(14-15,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
             id="end_outside_sru",
         ),
         pytest.param(
             "/z101-1-13(17-11,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
             id="cap_out_of_range",
         ),
         pytest.param(
             "/z101-1-13(0-11,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
             id="zero_cap",
         ),
         pytest.param(
             "/z101-1-13(14-11:15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
             id="invalid_separator",
         ),
         pytest.param(
             "/z101-1-13(14-11,15-12,16-13",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
             id="missing_closing_parenthesis",
         ),
         pytest.param(
             "/z101-1-13(14-11,15-12,16-12)",
+            "Merge Components error; *Conversion failed*",
             id="nonexistent_crossing_bond",
         ),
     ],
 )
-def test_ghi_254_invalid_polymer_layer(polymer_layer, run_inchi_exe):
+def test_ghi_254_invalid_polymer_layer(polymer_layer, expected_error, run_inchi_exe):
     inchi = (
         "InChI=1B/C6H5O7Zz3/c7-3(11-14)1-6(10,5(9)13-16)2-4(8)12-15/h10H,1-2H2"
         + polymer_layer
     )
 
     result = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+    assert not result.output.strip(), result.output
+    assert "Finished processing" in result.log, result.log
+    assert expected_error in result.log, result.log
 
-    assert "M  END" not in result.output
-    assert "Finished processing" in result.log
-    assert (
-        "syntax error (-2) in polymer_layer" in result.log.lower()
-        or "conversion failed" in result.log.lower()
-    ), result.log
+
 def test_inchi2inchi_enhanced_stereo_keeps_stereo(run_inchi_exe):
     """-InChI2InChI has no input structure; the /s printer must not need one."""
     inchi = "InChI=1S/C4H9Br/c1-3-4(2)5/h4H,3H2,1-2H3/t4-/m0/s1"
