@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 
 /*
@@ -247,11 +212,6 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
     int err, ret1 = 0;
 
     /* djb-rwth: removing redundant code */
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
-#endif
 
     /*    1. Preliminary work */
 
@@ -300,8 +260,37 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
      */
     if ( ip->bMolecularInorganics && nRet != _IS_FATAL && nRet != _IS_ERROR )
     {
+        /* Capture the native input as OrigStruct before MolecularInorganicsPreprocessing()
+         * disconnects bonds in orig_inp_data. This mirrors the standard path (where
+         * orig_inp_data stays pristine because preprocessing works on a copy) so the
+         * AuxInfo reversibility layers (/rA, /rB, /rC), including atom coordinates,
+         * describe the original drawn structure. */
+        pOrigStruct = &OrigStruct;
+        memset(pOrigStruct, 0, sizeof(*pOrigStruct));
+        OrigAtData_StoreNativeInput(pCG, &nRet, sd, ip, orig_inp_data, pOrigStruct);
+        if ( nRet == _IS_FATAL || nRet == _IS_ERROR )
+        {
+            /* Route to the shared cleanup so OrigStruct_Free() releases pOrigStruct */
+            goto after_structure_generation;
+        }
+
         /* Call the MolecularInorganicsPreprocessing function to handle specific inorganics-related tasks */
         ret1 = MolecularInorganicsPreprocessing(orig_inp_data, ip);
+
+        /* A charge-separated bond to a non-Group-1/2 metal whose element pair
+         * the bond table cuts (e.g. Ag(+)-F(-)): reject this structure with
+         * an error and continue with the next one (issue #304). */
+        if ( ret1 == MI_ERR_CHARGE_SEPARATED_NON_GROUP12 )
+        {
+            long num_inp2 = num_inp;
+            AddErrorMessage(sd->pStrErrStruct, "Charge-separated bond to a non-Group 1/2 metal");
+            sd->nStructReadError = 99;
+            sd->nErrorType = _IS_ERROR;
+            TreatErrorsInReadTheStructure(sd, ip, LOG_MASK_ALL, inp_file, log_file, out_file, prb_file,
+                orig_inp_data, &num_inp2);
+            nRet = _IS_ERROR;
+            goto after_structure_generation;
+        }
 
         /* Check for errors during preprocessing */
         if ( ret1 < 0 )
@@ -313,18 +302,6 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
             goto exit_function;
         }
 
-        /*// Debugging: Print atom structure after disconnections
-        for (int i = 0; i < orig_inp_data->num_inp_atoms; i++)
-        {
-            printf("Atom %d: Element %s, Valence: %d, Charge: %d, Num of Implicit H: %d, Neighbors: ",
-                i + 1, orig_inp_data->at[i].elname, orig_inp_data->at[i].valence, orig_inp_data->at[i].charge, orig_inp_data->at[i].num_H);
-            for (int j = 0; j < orig_inp_data->at[i].valence; j++)
-            {
-                printf("%d ", orig_inp_data->at[i].neighbor[j] + 1);
-            }
-            printf("\n");
-        }*/
-
         /* Preserve SDF output in Molecular Inorganics mode if requested */
         ret1 = OrigAtData_SaveMolfile(orig_inp_data, sd, ip, num_inp, out_file);
         if (ret1)
@@ -332,7 +309,6 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
             goto exit_function;
         }
 
-        /*printf("Molecular inorganics preprocessing completed successfully.\n");*/
         nRet1 = CreateOneStructureINChI(pCG, ic, sd, ip, szTitle,
             pINChI, pINChI_Aux, INCHI_BAS,
             inp_file, log_file, out_file, prb_file,
@@ -347,7 +323,6 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
             (sd->bTautFlagsDone[INCHI_BAS] & TG_FLAG_DISCONNECT_COORD_DONE) &&
             (ip->bTautFlags & TG_FLAG_RECONNECT_COORD) )
         {
-            /*printf("Generating reconnected InChI due to retained bonds.\n");*/
 
             nRet1 = CreateOneStructureINChI(pCG, ic, sd, ip, szTitle,
                 pINChI, pINChI_Aux, INCHI_REC,
@@ -377,12 +352,12 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
         /*
          * InChI is already generated via the Molecular Inorganics-specific path.
          * Skip the standard structure-generation path to prevent duplicate
-         * CreateOneStructureINChI() calls, which previously caused redundant
-         * allocations and AddressSanitizer-reported memory leaks.
+         * CreateOneStructureINChI() calls and redundant allocations.
          *
-         * Note: pOrigStruct intentionally remains NULL in Molecular Inorganics
-         * mode because OrigAtData_StoreNativeInput() is bypassed here; therefore
-         * AuxInfo reversibility layers (/rA, /rB, /rC) are not generated.
+         * pOrigStruct and OrigStruct were populated above from the native input, so the shared
+         * cleanup path (SortAndPrintINChI + OrigStruct_Free) emits the AuxInfo
+         * reversibility layers (/rA, /rB, /rC), including atom coordinates, and
+         * releases it.
          */
         goto after_structure_generation;
     }
@@ -923,12 +898,6 @@ int CreateOneStructureINChI(CANON_GLOBALS* pCG,
     int i, j, k, nRet = 0, n = 0l;
 #if defined (TARGET_EXE_STANDALONE) && defined(_WIN32)
     int err_display;
-#endif
-
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
 #endif
 
     PINChI2     *pINChI = NULL;
@@ -1865,12 +1834,6 @@ int CreateOneComponentINChI(CANON_GLOBALS* pCG,
 
     int nAllocMode = 0;  /* moved from below 2024-09-01 DT */
 
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
-#endif
-
     InchiTimeGet( &ulTStart );
 
     bOrigCoord =
@@ -1963,6 +1926,7 @@ int CreateOneComponentINChI(CANON_GLOBALS* pCG,
         cur_INChI, cur_INChI_Aux,
         orig_inp_data/* not used */,
         inp_cur_data->at, inp_norm_data, inp_cur_data->num_at,
+        inp_cur_data->keep_explicit_HDT,
         ip->nMode,
         &bTautFlags, &bTautFlagsDone,
         pulTEnd, NULL, sd->pStrErrStruct);
@@ -2189,13 +2153,13 @@ int ProcessOneStructureEx(struct tagINCHI_CLOCK* ic,
     {
         if ( ret == _IS_FATAL || ret == _IS_ERROR )
         {
-            if ( ip->bINChIOutputOptions & INCHI_OUT_STDINCHI )
+            if (ip->bINChIOutputOptions & INCHI_OUT_STDINCHI)
             {
                 inchi_ios_eprint(out_file, "InChI=1S//\n");
             }
             else
             {
-                inchi_ios_eprint(out_file, "InChI=1//\n");
+                inchi_ios_eprint(out_file, "InChI=1N//\n");
             }
         }
     }

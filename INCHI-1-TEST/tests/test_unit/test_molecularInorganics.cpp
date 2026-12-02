@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <cstring>
 
 extern "C"
 {
@@ -29,6 +30,27 @@ static void ExpectedMolecularInorganicsInChI(const char* molblock,
     FreeINCHI(poutput);
 }
 
+/* Expects MI to reject the structure with an error (no InChI) whose log
+ * contains expected_message. */
+static void ExpectedMolecularInorganicsError(const char* molblock,
+                                             const char* expected_message)
+{
+    char options[] = "-MolecularInorganics";
+
+    inchi_Output output;
+    inchi_Output* poutput = &output;
+    memset(poutput, 0, sizeof(*poutput));
+
+    int ret = MakeINCHIFromMolfileText(molblock, options, poutput);
+
+    EXPECT_EQ(ret, inchi_Ret_ERROR);
+    EXPECT_TRUE(poutput->szInChI == nullptr || poutput->szInChI[0] == '\0');
+    ASSERT_NE(poutput->szLog, nullptr);
+    EXPECT_NE(strstr(poutput->szLog, expected_message), nullptr) << poutput->szLog;
+
+    FreeINCHI(poutput);
+}
+
 /* (NaumanUllahKhan :: @nnuk)
 *  below are some tests with MI (MolecularInorganics) tags specific molfiles that go through the MI code pipeline.
 */
@@ -50,7 +72,7 @@ TEST(test_molecularInorganics, test_MI_1_VOF3)
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/F3OV/c1-5(2,3)4", 0);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/F3OV/c1-5(2,3)4", 0);
 }
 
 TEST(test_molecularInorganics, test_MI_2_FeF4)
@@ -71,7 +93,7 @@ TEST(test_molecularInorganics, test_MI_2_FeF4)
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/F4Fe/c1-5(2,3)4", 0);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/F4Fe/c1-5(2,3)4", 0);
 }
 
 TEST(test_molecularInorganics, test_MI_3_FeF3)
@@ -90,7 +112,7 @@ TEST(test_molecularInorganics, test_MI_3_FeF3)
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/3FH.Fe/h3*1H;/q;;;+3/p-3", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/3FH.Fe/h3*1H;/q;;;+3/p-3", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_4_FeCl3)
@@ -109,7 +131,7 @@ TEST(test_molecularInorganics, test_MI_4_FeCl3)
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Cl3Fe/c1-4(2)3", 0);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Cl3Fe/c1-4(2)3", 0);
 }
 
 TEST(test_molecularInorganics, test_MI_5_hydrido_dimethyl_iron)
@@ -128,7 +150,7 @@ TEST(test_molecularInorganics, test_MI_5_hydrido_dimethyl_iron)
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/C2H7Fe/c1-3(2)4/h1-2H3", 0);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C2H7Fe/c1-3(2)4/h1-2H3", 0);
 }
 
 TEST(test_molecularInorganics, test_MI_6_Pt_haptic)
@@ -159,7 +181,7 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/C2H4Cl3Pt/c3-6(4,5)1-2-6/h1-2H2/q-1", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C2H4Cl3Pt/c3-6(4,5)1-2-6/h1-2H2/q-1", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_GHI_218)
@@ -274,7 +296,7 @@ M  V30 END BOND
 M  V30 END CTAB
 M  END)";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/2C15H10O7.Ti/c2*16-6-1-2-8(9(18)3-6)15-14(21)13(20)12-10(19)4-7(17)5-11(12)22-15;/h2*1-5,16-19,21H;/q2*-1;+4/p-2", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C30H18O14Ti/c31-11-1-3-15(17(35)5-11)25-29-27(23-19(37)7-13(33)9-21(23)39-25)41-45(43-29)42-28-24-20(38)8-14(34)10-22(24)40-26(30(28)44-45)16-4-2-12(32)6-18(16)36/h1-10,31-38H", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_Na_H2O_CoordBond)
@@ -296,7 +318,7 @@ M  V30 END CTAB
 M  END
 )";
 
-     ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Na.H2O/h;1H2/q+1;/p-1", 1);
+     ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Na.H2O/h;1H2/q+1;/p-1", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_Na_H2O_CoordBond_Charged)
@@ -318,7 +340,7 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Na.H2O/h;1H2/q+1;/p-1", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Na.H2O/h;1H2/q+1;/p-1", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_Na_Methoxide_Charged)
@@ -342,7 +364,7 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/CH3O.Na/c1-2;/h1H3;/q-1;+1", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/CH3O.Na/c1-2;/h1H3;/q-1;+1", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_Na_Methoxide_Valence1)
@@ -366,7 +388,7 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/CH3O.Na/c1-2;/h1H3;/q-1;+1", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/CH3O.Na/c1-2;/h1H3;/q-1;+1", 1);
 }
 
 
@@ -383,7 +405,7 @@ M  CHG  2   1   1   2  -1
 M  END
 )";
 
-     ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Na.H2O/h;1H2/q+1;/p-1", 1);
+     ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Na.H2O/h;1H2/q+1;/p-1", 1);
 }
 
 /* (@fbaensch) Charge accounting for multiply-charged coordinative (type 9)
@@ -404,7 +426,7 @@ M  CHG  2   1   1   2  -1
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Na.H2O/h;1H2/q+1;/p-1", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Na.H2O/h;1H2/q+1;/p-1", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_NaOH_charged_coordinative)
@@ -426,7 +448,7 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Na.H2O/h;1H2/q+2;-2", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Na.H2O/h;1H2/q+2;-2", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_NaO_charged_coordinative)
@@ -448,7 +470,7 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Na.O/q+2;-2", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Na.O/q+2;-2", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_NaONa_charged_coordinative)
@@ -472,7 +494,7 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/2Na.O/q2*+1;-2", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/2Na.O/q2*+1;-2", 1);
 }
 
 TEST(test_molecularInorganics, test_MI_MgO_charged_coordinative)
@@ -494,5 +516,663 @@ M  V30 END CTAB
 M  END
 )";
 
-    ExpectedMolecularInorganicsInChI(molblock, "InChI=1B/Mg.O/q+2;-2", 1);
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Mg.O/q+2;-2", 1);
+}
+
+
+TEST(test_molecularInorganics, test_MI_Issue244_TitaniumComplex_1)
+{
+    const char* molblock = R"(
+  ACCLDraw07162620392D
+
+  9  9  0  0  0  0  0  0  0  0999 V2000
+    8.5060   -5.7490    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+    7.5504   -5.0548    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.9154   -3.9315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.0965   -3.9315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.4615   -5.0548    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    9.2963   -6.6268    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.7156   -6.6268    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    6.5745   -6.3210    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   10.4519   -6.3811    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  1  1  0  0  0  0
+  1  6  1  0  0  0  0
+  1  7  1  0  0  0  0
+  7  8  1  0  0  0  0
+  6  9  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C4H10O4Ti/c1-5-9(6-2)7-3-4-8-9/h3-4H2,1-2H3", 0);
+}
+
+
+TEST(test_molecularInorganics, test_MI_Issue244_CalciumOxalate)
+{
+    const char* molblock = R"(
+  ACCLDraw07162620412D
+
+  7  7  0  0  0  0  0  0  0  0999 V2000
+    6.5036   -5.6703    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    6.8686   -4.5470    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    6.1744   -3.5914    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    8.0497   -4.5470    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    8.7439   -3.5915    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    8.4147   -5.6703    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.4592   -6.3645    0.0000 Ca  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  2  0  0  0  0
+  2  4  1  0  0  0  0
+  4  5  2  0  0  0  0
+  4  6  1  0  0  0  0
+  1  7  1  0  0  0  0
+  6  7  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C2H2O4.Ca/c3-1(4)2(5)6;/h(H,3,4)(H,5,6);/q;+2/p-2", 1);
+}
+
+
+TEST(test_molecularInorganics, test_MI_Issue244_CalciumSulfate)
+{
+    const char* molblock = R"(
+  ACCLDraw07162620432D
+
+  6  6  0  0  0  0  0  0  0  0999 V2000
+   11.5075   -6.5032    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.6886   -6.5032    0.0000 S   0  0  3  0  0  0  0  0  0  0  0  0
+   12.6886   -5.3221    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.6886   -7.6843    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   13.8697   -6.5032    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   11.5075   -7.6843    0.0000 Ca  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  2  0  0  0  0
+  2  4  1  0  0  0  0
+  2  5  2  0  0  0  0
+  1  6  1  0  0  0  0
+  4  6  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Ca.H2O4S/c;1-5(2,3)4/h;(H2,1,2,3,4)/q+2;/p-2", 1);
+}
+
+
+TEST(test_molecularInorganics, test_MI_Issue244_CalciumCitrate)
+{
+    const char* molblock = R"(
+  ACCLDraw07162620472D
+
+ 23 24  0  0  0  0  0  0  0  0999 V2000
+    8.3521   -6.5060    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    9.3750   -5.9155    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.3750   -4.7344    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   10.3978   -6.5060    0.0000 C   0  0  3  0  0  0  0  0  0  0  0  0
+   11.4207   -5.9155    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   10.3978   -7.6871    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   11.4207   -8.2777    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    9.3750   -8.2777    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   11.4207   -4.7344    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.4436   -6.5060    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   13.4664   -5.9155    0.0000 Ca  0  0  0  0  0  0  0  0  0  0  0  0
+   18.5808   -6.5060    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.5579   -4.7344    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.5122   -8.2777    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   17.5579   -8.2777    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   16.5350   -7.6871    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   17.5579   -5.9155    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   16.5350   -6.5060    0.0000 C   0  0  3  0  0  0  0  0  0  0  0  0
+   15.5122   -4.7344    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.5122   -5.9155    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.4893   -6.5060    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    8.3521   -7.6875    0.0000 Ca  0  0  0  0  0  0  0  0  0  0  0  0
+   18.5811   -7.6869    0.0000 Ca  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  2  0  0  0  0
+  2  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+  4  6  1  0  0  0  0
+  6  7  2  0  0  0  0
+  6  8  1  0  0  0  0
+  5  9  2  0  0  0  0
+  5 10  1  0  0  0  0
+ 10 11  1  0  0  0  0
+ 17 12  1  0  0  0  0
+ 17 13  2  0  0  0  0
+ 16 14  2  0  0  0  0
+ 16 15  1  0  0  0  0
+ 18 16  1  0  0  0  0
+ 18 17  1  0  0  0  0
+ 20 18  1  0  0  0  0
+ 20 19  2  0  0  0  0
+ 21 20  1  0  0  0  0
+ 21 11  1  0  0  0  0
+  1 22  1  0  0  0  0
+  8 22  1  0  0  0  0
+ 15 23  1  0  0  0  0
+ 12 23  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/2C4H4O6.3Ca/c2*5-2(6)1(3(7)8)4(9)10;;;/h2*1H,(H,5,6)(H,7,8)(H,9,10);;;/q;;3*+2/p-6", 1);
+}
+
+
+TEST(test_molecularInorganics, test_MI_Issue245_DisodiumSulfate)
+{
+    const char* molblock = R"(
+  ACCLDraw07162621292D
+
+  7  6  0  0  0  0  0  0  0  0999 V2000
+   14.6969   -5.9346    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   15.8780   -7.1157    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   14.6969   -7.1157    0.0000 S   0  0  3  0  0  0  0  0  0  0  0  0
+   14.6969   -8.2968    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   13.5158   -7.1157    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.9250   -8.1388    0.0000 Na  0  0  0  0  0  0  0  0  0  0  0  0
+   15.7200   -8.8875    0.0000 Na  0  0  0  0  0  0  0  0  0  0  0  0
+  3  1  2  0  0  0  0
+  3  2  2  0  0  0  0
+  5  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  5  6  1  0  0  0  0
+  4  7  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/2Na.H2O4S/c;;1-5(2,3)4/h;;(H2,1,2,3,4)/q2*+1;/p-2", 1);
+}
+
+/* Charged metal-ligand bonds of a metal outside Groups 1 and 2 depict oxidation
+ * states, not ionic interactions, and must stay connected (issue #304). */
+TEST(test_molecularInorganics, test_MI_Issue304_H2PtCl6_SID71150)
+{
+    const char* molblock = R"(
+  -OEChem-11032606492D
+
+  7  6  0     0  0  0  0  0  0999 V2000
+   -3.5492   -2.2500    0.0000 Pt  0  0  0  0  0  0  0  0  0  0  0  0
+   -2.2501   -3.0000    0.0000 Cl  0  5  0  0  0  0  0  0  0  0  0  0
+   -4.8482   -1.5000    0.0000 Cl  0  5  0  0  0  0  0  0  0  0  0  0
+   -3.5492   -0.7500    0.0000 Cl  0  5  0  0  0  0  0  0  0  0  0  0
+   -3.5492   -3.7500    0.0000 Cl  0  5  0  0  0  0  0  0  0  0  0  0
+   -4.8482   -3.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -2.2501   -1.5000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  1  0  0  0
+  1  3  1  6  0  0  0
+  1  4  1  0  0  0  0
+  1  5  1  0  0  0  0
+  1  6  1  1  0  0  0
+  1  7  1  6  0  0  0
+M  CHG  5   1   4   2  -1   3  -1   4  -1   5  -1
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Cl6Pt/c1-7(2,3,4,5)6", 0);
+}
+
+TEST(test_molecularInorganics, test_MI_Issue304_AlH4_charged)
+{
+    const char* molblock = R"(
+  manual
+
+  5  4  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Al  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    0.0000    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0000    0.0000    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    1.0000    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000   -1.0000    0.0000 H   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  1  3  1  0
+  1  4  1  0
+  1  5  1  0
+M  CHG  5   1   3   2  -1   3  -1   4  -1   5  -1
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/AlH4/h1H4/q-1", 0);
+}
+
+TEST(test_molecularInorganics, test_MI_Issue304_ZnCl2_charged)
+{
+    const char* molblock = R"(
+  manual
+
+  3  2  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Zn  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    1.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0
+  1  3  1  0
+M  CHG  3   1   2   2  -1   3  -1
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Cl2Zn/c1-3-2", 0);
+}
+
+/* Issue #305: Ti chelate with a water as atom 1: the chelate is not in the fragment of atom 0. */
+TEST(test_molecularInorganics, test_MI_Issue305_TiChelate_water_first)
+{
+    const char* molblock = R"(
+  manual
+
+ 10  9  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    8.5060   -5.7490    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+    7.5504   -5.0548    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.9154   -3.9315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.0965   -3.9315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.4615   -5.0548    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    9.2963   -6.6268    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.7156   -6.6268    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    6.5745   -6.3210    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   10.4519   -6.3811    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  6  1  0  0  0  0
+  6  2  1  0  0  0  0
+  2  7  1  0  0  0  0
+  2  8  1  0  0  0  0
+  8  9  1  0  0  0  0
+  7 10  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C4H10O4Ti.H2O/c1-5-9(6-2)7-3-4-8-9;/h3-4H2,1-2H3;1H2", 0);
+}
+
+/* Issue #305: NaOMe first, Ti chelate second: the Ti chelate is kept, NaOMe is split as it is on its own. */
+TEST(test_molecularInorganics, test_MI_Issue305_NaOMe_then_TiChelate)
+{
+    const char* molblock = R"(
+  manual
+
+ 12 11  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Na  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    8.5000   -5.7000    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+    7.5000   -5.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.9000   -3.9000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.1000   -3.9000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.5000   -5.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    9.3000   -6.6000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.7000   -6.6000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    6.6000   -6.3000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   10.5000   -6.4000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  6  1  0  0  0  0
+  6  7  1  0  0  0  0
+  7  8  1  0  0  0  0
+  8  4  1  0  0  0  0
+  4  9  1  0  0  0  0
+  4 10  1  0  0  0  0
+ 10 11  1  0  0  0  0
+  9 12  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C4H10O4Ti.CH3O.Na/c1-5-9(6-2)7-3-4-8-9;1-2;/h3-4H2,1-2H3;1H3;/q;-1;+1", 0);
+}
+
+/* Issue #305: Same fragments in the other order: same InChI, the Ti chelate does not keep NaOMe connected. */
+TEST(test_molecularInorganics, test_MI_Issue305_TiChelate_then_NaOMe)
+{
+    const char* molblock = R"(
+  manual
+
+ 12 11  0  0  0  0  0  0  0  0999 V2000
+    8.5000   -5.7000    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+    7.5000   -5.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.9000   -3.9000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.1000   -3.9000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.5000   -5.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    9.3000   -6.6000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.7000   -6.6000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    6.6000   -6.3000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   10.5000   -6.4000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 Na  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  1  1  0  0  0  0
+  1  6  1  0  0  0  0
+  1  7  1  0  0  0  0
+  7  8  1  0  0  0  0
+  6  9  1  0  0  0  0
+ 10 11  1  0  0  0  0
+ 11 12  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C4H10O4Ti.CH3O.Na/c1-5-9(6-2)7-3-4-8-9;1-2;/h3-4H2,1-2H3;1H3;/q;-1;+1", 0);
+}
+
+/* Issue #305: PdCl2 is kept (Pd-Cl is a keep bond) without keeping the separate NaOMe connected. */
+TEST(test_molecularInorganics, test_MI_Issue305_PdCl2_NaOMe)
+{
+    const char* molblock = R"(
+  manual
+
+  6  4  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Pd  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    0.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0000    0.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+    5.0000    0.0000    0.0000 Na  0  0  0  0  0  0  0  0  0  0  0  0
+    6.0000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  1  3  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  6  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/CH3O.Cl2Pd.Na/c1-2;1-3-2;/h1H3;;/q-1;;+1", 0);
+}
+
+/* Issue #305: a metal-free fragment with a ring (octyl-THF) next to Ti(OMe)4.
+ * Its ring must not be counted for Ti, so Ti(OMe)4 is cut as when alone. */
+TEST(test_molecularInorganics, test_MI_Issue305_OctylTHF_TiOMe4)
+{
+    const char* molblock = R"(
+  manual
+
+ 22 21  0  0  0  0  0  0  0  0999 V2000
+    0.0000    1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5000   -1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.5000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -7.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -8.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   10.0000    0.0000    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+   11.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   11.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   12.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   13.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   13.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   14.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  1  1  0  0  0  0
+  1  6  1  0  0  0  0
+  6  7  1  0  0  0  0
+  7  8  1  0  0  0  0
+  8  9  1  0  0  0  0
+  9 10  1  0  0  0  0
+ 10 11  1  0  0  0  0
+ 11 12  1  0  0  0  0
+ 12 13  1  0  0  0  0
+ 14 15  1  0  0  0  0
+ 15 16  1  0  0  0  0
+ 14 17  1  0  0  0  0
+ 17 18  1  0  0  0  0
+ 14 19  1  0  0  0  0
+ 19 20  1  0  0  0  0
+ 14 21  1  0  0  0  0
+ 21 22  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C12H24O.4CH3O.Ti/c1-2-3-4-5-6-7-9-12-10-8-11-13-12;4*1-2;/h12H,2-11H2,1H3;4*1H3;/q;4*-1;+4", 1);
+}
+
+/* Issue #305: ring perception is skipped for metal-free fragments, so the
+ * ring-ID offset is guarded with a metal in the first fragment too (octyl-THF
+ * with a terminal Li): without the offset its THF ring ID collides with the
+ * Ti atom and Ti(OMe)4 is wrongly kept. */
+TEST(test_molecularInorganics, test_MI_Issue305_LiOctylTHF_TiOMe4)
+{
+    const char* molblock = R"(
+  manual
+
+ 22 21  0  0  0  0  0  0  0  0999 V2000
+    0.0000    1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    1.5000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5000   -1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -0.5000    0.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   -1.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -2.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -3.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -4.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -5.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -6.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -7.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   -8.0000    2.0000    0.0000 Li  0  0  0  0  0  0  0  0  0  0  0  0
+   10.0000    0.0000    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+   11.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   11.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   12.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   12.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   13.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   13.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   14.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+   14.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  1  1  0  0  0  0
+  1  6  1  0  0  0  0
+  6  7  1  0  0  0  0
+  7  8  1  0  0  0  0
+  8  9  1  0  0  0  0
+  9 10  1  0  0  0  0
+ 10 11  1  0  0  0  0
+ 11 12  1  0  0  0  0
+ 12 13  1  0  0  0  0
+ 14 15  1  0  0  0  0
+ 15 16  1  0  0  0  0
+ 14 17  1  0  0  0  0
+ 17 18  1  0  0  0  0
+ 14 19  1  0  0  0  0
+ 19 20  1  0  0  0  0
+ 14 21  1  0  0  0  0
+ 21 22  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C11H21LiO.4CH3O.Ti/c12-9-5-3-1-2-4-7-11-8-6-10-13-11;4*1-2;/h11H,1-10H2;4*1H3;/q;4*-1;+4", 1);
+}
+
+/* Issue #305: the "all metals terminal" exception of the metal-link rule is
+ * checked per fragment. Ag-F(+)-Ag has only terminal metals, so its Ag-F bonds
+ * are cut as when it is alone, although the separate Ti(OMe)4 has a
+ * non-terminal metal. */
+TEST(test_molecularInorganics, test_MI_Issue305_TerminalAg2F_TiOMe4)
+{
+    const char* molblock = R"(
+  manual
+
+ 12 10  0  0  0  0  0  0  0  0999 V2000
+    0.0000    5.0000    0.0000 Ag  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    5.0000    0.0000 F   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    5.0000    0.0000 Ag  0  0  0  0  0  0  0  0  0  0  0  0
+    0.0000    0.0000    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    4.0000    2.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  6  1  0  0  0  0
+  4  7  1  0  0  0  0
+  7  8  1  0  0  0  0
+  4  9  1  0  0  0  0
+  9 10  1  0  0  0  0
+  4 11  1  0  0  0  0
+ 11 12  1  0  0  0  0
+M  CHG  1   2   1
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/4CH3O.2Ag.FH.Ti/c4*1-2;;;;/h4*1H3;;;1H;/q4*-1;2*+1;;+4/p-1", 1);
+}
+
+/* Issue #305: fragments are found after the charge-separated pass. The pass
+ * cuts both Na(+)-O(-) bonds, which separates the Ti chelate from the
+ * Ti(OMe)3O(-) unit; the chelate is kept and Ti(OMe)3O(-) is cut as when it
+ * is alone. */
+TEST(test_molecularInorganics, test_MI_Issue305_ChargedPassSplitsFragments)
+{
+    const char* molblock = R"(
+  manual
+
+ 19 19  0  0  0  0  0  0  0  0999 V2000
+    8.5060   -5.7490    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+    7.5504   -5.0548    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.9154   -3.9315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.0965   -3.9315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    9.4615   -5.0548    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    9.2963   -6.6268    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    7.7156   -6.6268    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    6.5745   -6.3210    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+   10.4519   -6.3811    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.5000   -7.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    4.5000   -7.5000    0.0000 Na  0  0  0  0  0  0  0  0  0  0  0  0
+    3.5000   -7.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5000   -7.5000    0.0000 Ti  0  0  0  0  0  0  0  0  0  0  0  0
+    1.5000   -7.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    0.5000   -7.5000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5000   -8.5000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    2.5000   -9.5000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0000   -6.5000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+    3.5000   -5.5000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+  5  1  1  0  0  0  0
+  1  6  1  0  0  0  0
+  1  7  1  0  0  0  0
+  7  8  1  0  0  0  0
+  6  9  1  0  0  0  0
+  8 10  1  0  0  0  0
+ 10 11  1  0  0  0  0
+ 11 12  1  0  0  0  0
+ 12 13  1  0  0  0  0
+ 13 14  1  0  0  0  0
+ 14 15  1  0  0  0  0
+ 13 16  1  0  0  0  0
+ 16 17  1  0  0  0  0
+ 13 18  1  0  0  0  0
+ 18 19  1  0  0  0  0
+M  CHG  3  10  -1  11   1  12  -1
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/C4H9O5Ti.3CH3O.Na.O.Ti/c1-6-10(9-4-5)7-2-3-8-10;3*1-2;;;/h2-4H2,1H3;3*1H3;;;/q4*-1;+1;-2;+4", 0);
+}
+
+/* Issue #304: a +1/-1 pair on a metal outside Group 1/2. Charged and neutral
+ * CuCl give the same InChI: the charge-separated pass leaves the bond to the
+ * decision tree, and the bond table keeps Cu-Cl. */
+TEST(test_molecularInorganics, test_MI_Issue304_CuCl_charged)
+{
+    const char* molblock = R"(
+  manual
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Cu  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  CHG  2   1   1   2  -1
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/ClCu/c1-2", 0);
+}
+
+TEST(test_molecularInorganics, test_MI_Issue304_CuCl_neutral)
+{
+    const char* molblock = R"(
+  manual
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Cu  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 Cl  0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/ClCu/c1-2", 0);
+}
+
+/* Issue #304: opposite charges across a bond the bond table cuts, on a metal
+ * outside Group 1/2 (Ag(+)-F(-), likewise Cu/Hg/Tl-F), are rejected with an
+ * error; the neutral drawing is still cut by the decision tree. */
+TEST(test_molecularInorganics, test_MI_Issue304_AgF_charged_is_error)
+{
+    const char* molblock = R"(
+  manual
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Ag  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 F   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  CHG  2   1   1   2  -1
+M  END
+)";
+
+    ExpectedMolecularInorganicsError(molblock, "Charge-separated bond to a non-Group 1/2 metal");
+}
+
+TEST(test_molecularInorganics, test_MI_Issue304_CuF_charged_is_error)
+{
+    const char* molblock = R"(
+  manual
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Cu  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 F   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  CHG  2   1   1   2  -1
+M  END
+)";
+
+    ExpectedMolecularInorganicsError(molblock, "Charge-separated bond to a non-Group 1/2 metal");
+}
+
+TEST(test_molecularInorganics, test_MI_Issue304_AgF_neutral)
+{
+    const char* molblock = R"(
+  manual
+
+  2  1  0  0  0  0  0  0  0  0999 V2000
+    0.0000    0.0000    0.0000 Ag  0  0  0  0  0  0  0  0  0  0  0  0
+    1.0000    1.0000    0.0000 F   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+M  END
+)";
+
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/Ag.FH/h;1H/q+1;/p-1", 1);
 }

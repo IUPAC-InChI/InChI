@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <stdlib.h>
 #include <string.h>
@@ -3712,6 +3677,7 @@ int  Create_INChI(CANON_GLOBALS* pCG,
     inp_ATOM* inp_at,
     INP_ATOM_DATA* out_norm_data[2],
     int num_inp_at,
+    const unsigned char* keep_explicit_HDT,
     INCHI_MODE nUserMode,
     INCHI_MODE* pbTautFlags,
     INCHI_MODE* pbTautFlagsDone,
@@ -3757,12 +3723,6 @@ int  Create_INChI(CANON_GLOBALS* pCG,
     INCHI_MODE bTautFlagsDone = (*pbTautFlagsDone /*& (~(INCHI_MODE)TG_FLAG_ALL_TAUTOMERIC) */);
 #if ( bRELEASE_VERSION == 0 )
     int bExtract = 0; /*  EXTR_HAS_ATOM_WITH_DEFINED_PARITY; */
-#endif
-
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
 #endif
 
     /* */
@@ -3893,7 +3853,7 @@ int  Create_INChI(CANON_GLOBALS* pCG,
     }
     else
     {
-        num_at_tg = num_atoms = remove_terminal_HDT(num_inp_at, out_at, bFixTermHChrg);
+        num_at_tg = num_atoms = remove_terminal_HDT(num_inp_at, out_at, bFixTermHChrg, keep_explicit_HDT);
         num_removed_H = num_inp_at - num_atoms;
         t_group_info->tni.nNumRemovedExplicitH = num_removed_H;
         add_DT_to_num_H(num_atoms, out_at);
@@ -3982,7 +3942,9 @@ int  Create_INChI(CANON_GLOBALS* pCG,
         inp2spATOM(out_norm_data[TAUT_YES]->at, num_inp_at, at[TAUT_YES]);
 
         /* set stereo parities to at[]; nUserMode: accept alt. stereo bonds, min ring size */
-        ret = set_stereo_parity(pCG, out_norm_data[TAUT_YES]->at, at[TAUT_YES],
+        /* skip stereo perception if stereo is not requested (SNon) */
+        ret = !(nUserMode & REQ_MODE_STEREO) ? 0 :
+            set_stereo_parity(pCG, out_norm_data[TAUT_YES]->at, at[TAUT_YES],
             num_taut_at, num_removed_H_taut,
             &s[TAUT_YES].nMaxNumStereoAtoms,
             &s[TAUT_YES].nMaxNumStereoBonds,
@@ -4109,7 +4071,9 @@ int  Create_INChI(CANON_GLOBALS* pCG,
         inp2spATOM(out_norm_data[TAUT_NON]->at, num_inp_at, at[TAUT_NON]);
 
         /* set stereo parities to at[]; nUserMode: accept alt. stereo bonds, min ring size */
-        ret = set_stereo_parity(pCG, out_norm_data[TAUT_NON]->at,
+        /* skip stereo perception if stereo is not requested (SNon) */
+        ret = !(nUserMode & REQ_MODE_STEREO) ? 0 :
+            set_stereo_parity(pCG, out_norm_data[TAUT_NON]->at,
             at[TAUT_NON], num_atoms, num_removed_H,
             &s[TAUT_NON].nMaxNumStereoAtoms,
             &s[TAUT_NON].nMaxNumStereoBonds, nUserMode,

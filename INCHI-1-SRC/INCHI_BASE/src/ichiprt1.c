@@ -1,41 +1,6 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- *
- * The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
  */
 
 #include <stdlib.h>
@@ -49,7 +14,7 @@
 #include "ichimain.h"
 #include "ichimake.h"
 #include "ichi_io.h"
-
+#include "strutil.h"
 #include "bcf_s.h"
 
 #include "logging.h" /*(@nnuk : Nauman Ullah Khan) :: Needed for logging functionality*/
@@ -91,6 +56,7 @@ static int OutputINCHI_VersionAndKind( INCHI_IOSTREAM *out_file,
                                        INCHI_IOS_STRING *strbuf,
                                        int bINChIOutputOptions,
                                        int is_beta,
+                                       int is_molecular_inorganic,
                                        char *pLF,
                                        char *pTAB );
 static int OutputINCHI_MainLayerFormula( CANON_GLOBALS *pCG,
@@ -1089,6 +1055,7 @@ int OutputINChI1( CANON_GLOBALS *pCG,
     int bTautomericAcid, bHardAddRemProton;
     int bRequestedRacemicStereo = 0, bRequestedRelativeStereo = 0;
     int npass = 0; /* djb-rwth: removing redundant variables */
+    int is_molecular_inorganic = 0;
 
     INCHI_SORT *is, *is2;
     INChI *pINChI /*, *pINChI2*/;
@@ -1167,6 +1134,38 @@ int OutputINChI1( CANON_GLOBALS *pCG,
         }
     }
 
+    /*
+     * @nnuk
+     * The Molecular Inorganics subversion designator is structure-specific.
+     * For structure input it is determined from the Molecular Inorganics
+     * element classification when Molecular Inorganics processing is enabled.
+     * For InChI-derived input, the subversion designator is preserved from
+     * the input version prefix.
+     */
+    if (ip->bMolecularInorganics)
+    {
+#if ( READ_INCHI_STRING == 1 )
+        if (ip->bReadInChIOptions & (READ_INCHI_OUTPUT_INCHI | READ_INCHI_TO_STRUCTURE))
+        {
+            if (ip->bReadInChIOptions & READ_INCHI_INPUT_MI)
+            {
+                is_molecular_inorganic = 1;
+            }
+        }
+        else
+#endif
+        if (orig_inp_data && orig_inp_data->at)
+        {
+            for (i = 0; i < orig_inp_data->num_inp_atoms; i++)
+            {
+                if (getElTypeforMolecularInorganics(orig_inp_data->at[i].el_number) != 0)
+                {
+                    is_molecular_inorganic = 1;
+                    break;
+                }
+            }
+        }
+    }
 
     io.bPolymers = ip->bPolymers;
 
@@ -1684,11 +1683,29 @@ int OutputINChI1( CANON_GLOBALS *pCG,
 
     io.nCurINChISegment = DIFL_M;
 
-    /* InChI output: version and kind */
+    /* InChI output: version prefix */
     if (INCHI_basic_or_INCHI_reconnected == INCHI_BAS || !(bINChIOutputOptions & INCHI_OUT_EMBED_REC))
     {
         int is_beta = 0;
         int nAtomsAllComp = inchi_max(nAtomsAllComp1, nAtomsAllComp2);
+
+#if ( READ_INCHI_STRING == 1 )
+        if (ip->bReadInChIOptions & (READ_INCHI_OUTPUT_INCHI | READ_INCHI_TO_STRUCTURE))
+        {
+            if (ip->bReadInChIOptions & READ_INCHI_INPUT_BETA)
+            {
+                is_beta = 1;
+            }
+        }
+        else
+#endif
+        if (is_molecular_inorganic)
+        {
+            /*
+             * Molecular Inorganics is a Beta feature in this release.
+             */
+            is_beta = 1;
+        }
 
         if (nAtomsAllComp > NORMALLY_ALLOWED_INP_MAX_ATOMS)
         {
@@ -1710,12 +1727,12 @@ int OutputINChI1( CANON_GLOBALS *pCG,
         {
             is_beta = 1;
         }
-        else if (ip->bMolecularInorganics || ip->bEnhancedStereo)
+        else if (ip->bEnhancedStereo)
         {
             is_beta = 1;
         }
 
-        OutputINCHI_VersionAndKind(out_file, strbuf, bINChIOutputOptions, is_beta, pLF, pTAB);
+        OutputINCHI_VersionAndKind(out_file, strbuf, bINChIOutputOptions, is_beta, is_molecular_inorganic, pLF, pTAB);
     }
 
     /* InChI output: atoms */
@@ -2233,7 +2250,7 @@ int CleanOrigCoord(MOL_COORD szCoord, int delim)
         memcpy(szVal, szCoord + k, LEN_COORD);
         szVal[LEN_COORD] = '\0';
         lrtrim(szVal, &len);
-        coord = strtod(szVal, &q);
+        coord = inchi_strtod(szVal, (const char **)&q); /* GH #100 */
         if (MIN_BOND_LENGTH > fabs(coord))
         {
             strcpy(szVal, "0");
@@ -3114,12 +3131,13 @@ void set_line_separators(int bINChIOutputOptions, char **pLF, char **pTAB)
 }
 
 /****************************************************************************
-Output InChI: InChI version and kind
+Output InChI: InChI version prefix
 ****************************************************************************/
 int OutputINCHI_VersionAndKind(INCHI_IOSTREAM *out_file,
                                INCHI_IOS_STRING *strbuf,
                                int bINChIOutputOptions,
                                int is_beta,
+                               int is_molecular_inorganic,
                                char *pLF,
                                char *pTAB)
 {
@@ -3128,15 +3146,35 @@ int OutputINCHI_VersionAndKind(INCHI_IOSTREAM *out_file,
     inchi_strbuf_reset(strbuf);
     inchi_strbuf_printf(strbuf, "%s", x_curr_ver);
 
-    /* - add 'Beta' flag if applicable */
-    if (is_beta)
+    /*
+     * (@nnuk)
+     * The calculation class designator is:
+     *   S = Standard
+     *   B = Beta
+     *   N = non-standard
+     *
+     * Molecular Inorganics adds the subversion designator 'B'.
+     *
+     * Non-standard takes precedence over Beta because use of a non-standard
+     * option makes the resulting InChI non-standard irrespective of any
+     * experimental feature that would otherwise require the Beta designator.
+    */
+    if (!(bINChIOutputOptions & INCHI_OUT_STDINCHI))
+    {
+        inchi_strbuf_printf(strbuf, "N");
+    }
+    else if (is_beta)
     {
         inchi_strbuf_printf(strbuf, "B");
     }
-    /* - add 'Standard' flag if applicable */
-    else if (bINChIOutputOptions & INCHI_OUT_STDINCHI)
+    else
     {
         inchi_strbuf_printf(strbuf, "S");
+    }
+
+    if (is_molecular_inorganic)
+    {
+        inchi_strbuf_printf(strbuf, "B");
     }
 
     inchi_ios_print_nodisplay(out_file, "%s%s", strbuf->pStr, pLF);
@@ -3616,9 +3654,11 @@ int OutputINCHI_StereoLayer_EnhancedStereo(
             io->tot_len = 0;
             if (INCHI_SEGM_FILL == io->nSegmAction)
             {
-                if (orig_inp_data->v3000->n_steabs > 0 ||
-                    orig_inp_data->v3000->n_sterel > 0 ||
-                    orig_inp_data->v3000->n_sterac > 0) {
+                /* no input structure (-InChI2InChI) or no V3000 collections */
+                if (orig_inp_data && orig_inp_data->v3000 &&
+                    (orig_inp_data->v3000->n_steabs > 0 ||
+                     orig_inp_data->v3000->n_sterel > 0 ||
+                     orig_inp_data->v3000->n_sterac > 0)) {
                     io->tot_len += MakeSlayerString(
                         orig_inp_data,
                         io->pINChISort,
@@ -5071,6 +5111,18 @@ int OutputAUXINFO_ReversibilityInfo(CANON_GLOBALS *pCG,
     return 0;
 }
 
+/* "%f" of a double needs at most 317 chars (DBL_MAX) */
+#define LEN_DBL_STR 320
+
+/****************************************************************************/
+/* GH #100: print one number as "%f" with '.' decimal point, e.g. "5.042700" */
+static const char *DotDecimalStr(double x, char *buf)
+{
+    snprintf(buf, LEN_DBL_STR, "%f", x);
+    inchi_dot_decimal(buf);
+    return buf;
+}
+
 /****************************************************************************/
 int OutputAUXINFO_PolymerInfo(CANON_GLOBALS *pCG,
                               INCHI_IOSTREAM *out_file,
@@ -5083,6 +5135,7 @@ int OutputAUXINFO_PolymerInfo(CANON_GLOBALS *pCG,
     int k, i, q;
     OAD_Polymer *p;
     OAD_PolymerUnit *u;
+    char szNum[LEN_DBL_STR];
 
     if (!pOrigStruct)
     {
@@ -5127,18 +5180,18 @@ int OutputAUXINFO_PolymerInfo(CANON_GLOBALS *pCG,
             inchi_strbuf_printf(strbuf, "[");
             for (q = 0; q < 3; q++)
             {
-                inchi_strbuf_printf(strbuf, "%-f,", u->xbr1[q]);
+                inchi_strbuf_printf(strbuf, "%s,", DotDecimalStr(u->xbr1[q], szNum)); /* GH #100 */
             }
-            inchi_strbuf_printf(strbuf, "%-f]", u->xbr1[3]);
+            inchi_strbuf_printf(strbuf, "%s]", DotDecimalStr(u->xbr1[3], szNum)); /* GH #100 */
         }
         if (fabs(-fabs(u->xbr2[0]) + 777777.777) > 1.e-7)
         {
             inchi_strbuf_printf(strbuf, "[");
             for (q = 0; q < 3; q++)
             {
-                inchi_strbuf_printf(strbuf, "%-f,", u->xbr2[q]);
+                inchi_strbuf_printf(strbuf, "%s,", DotDecimalStr(u->xbr2[q], szNum)); /* GH #100 */
             }
-            inchi_strbuf_printf(strbuf, "%-f]", u->xbr2[3]);
+            inchi_strbuf_printf(strbuf, "%s]", DotDecimalStr(u->xbr2[3], szNum)); /* GH #100 */
         }
 
         if (i < p->n - 1)
@@ -5215,7 +5268,7 @@ void EditINCHI_HidePolymerZz(INCHI_IOSTREAM *out, int n_pzz, int n_zy)
     {
         return;
     }
-    s0 = strstr(s, "InChI=1B/");
+    s0 = strstr(s, INCHI_NAME INCHI_NAM_VER_DELIM);
     if (!s0)
     {
         return;

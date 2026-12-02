@@ -1,47 +1,13 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 #include <limits.h>
+#include <locale.h>
 
 #include "mode.h"
 #include "ichimain.h"
@@ -2603,9 +2569,137 @@ long inchi_strtol(const char *str, const char **p, int base)
 
 
 /****************************************************************************/
+/* GH #100: length of the leading C-locale float in str, e.g. "-1.5e3"; 0 if none */
+static size_t FloatTokenLen(const char *str)
+{
+    const char *p = str;
+    const char *q;
+    int digits = 0;
+
+    while (isspace((unsigned char) *p))
+    {
+        p++;
+    }
+    if (*p == '+' || *p == '-')
+    {
+        p++;
+    }
+    for (; isdigit((unsigned char) *p); p++)
+    {
+        digits++;
+    }
+    if (*p == '.')
+    {
+        for (p++; isdigit((unsigned char) *p); p++)
+        {
+            digits++;
+        }
+    }
+    if (!digits)
+    {
+        return 0;
+    }
+
+    /* exponent counts only when at least one digit follows: "1e" -> "1" */
+    if (*p == 'e' || *p == 'E')
+    {
+        q = p + 1;
+        if (*q == '+' || *q == '-')
+        {
+            q++;
+        }
+        if (isdigit((unsigned char) *q))
+        {
+            for (p = q; isdigit((unsigned char) *p); p++)
+            {
+            }
+        }
+    }
+    return p - str;
+}
+
+
+/****************************************************************************/
 double inchi_strtod(const char *str, const char **p)
 {
-    return strtod( str, (char **) p );
+    /* GH #100: always read '.' as decimal point, whatever LC_NUMERIC says */
+    const char *dp = localeconv()->decimal_point;
+    size_t dplen = strlen(dp);
+    char stack_buf[64];
+    char *buf = stack_buf;
+    size_t len, i, j;
+    double val;
+
+    if (!strcmp(dp, "."))
+    {
+        return strtod( str, (char **) p );
+    }
+
+    /* the token is scanned here, so its end never depends on the locale */
+    len = FloatTokenLen(str);
+    if (p)
+    {
+        *p = str + len;
+    }
+    if (!len)
+    {
+        return 0.0;
+    }
+
+    /* copy the token with '.' spelled as the locale decimal point (may be multi-byte) */
+    if (len + dplen > sizeof(stack_buf))
+    {
+        buf = (char *) inchi_malloc(len + dplen);
+        if (!buf)
+        {
+            if (p)
+            {
+                *p = str;
+            }
+            return 0.0;
+        }
+    }
+    for (i = j = 0; i < len; i++)
+    {
+        if (str[i] != '.')
+        {
+            buf[j++] = str[i];
+            continue;
+        }
+        memcpy(buf + j, dp, dplen);
+        j += dplen;
+    }
+    buf[j] = '\0';
+
+    val = strtod( buf, NULL );
+    if (buf != stack_buf)
+    {
+        inchi_free(buf);
+    }
+    return val;
+}
+
+
+/****************************************************************************/
+void inchi_dot_decimal(char *str)
+{
+    /* GH #100: turn printf's locale decimal point into '.' */
+    const char *dp = localeconv()->decimal_point;
+    size_t dplen = strlen(dp);
+    char *q;
+
+    if (!strcmp(dp, "."))
+    {
+        return;
+    }
+
+    /* a multi-byte point (e.g. U+066B) counts as one character in printf's
+       field width, so dropping its extra bytes keeps the intended width */
+    for (q = strstr(str, dp); q; q = strstr(q + 1, dp))
+    {
+        *q = '.';
+        memmove(q + 1, q + dplen, strlen(q + dplen) + 1);
+    }
 }
 
 

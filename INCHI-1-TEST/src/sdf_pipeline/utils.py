@@ -1,34 +1,40 @@
 import gzip
-import random
 from pathlib import Path
 from typing import Generator, Callable
-
-try:
-    # Optional import of RDKit.
-    from rdkit import Chem
-    from rdkit import RDLogger
-
-    # Suppress RDKit console output.
-    RDLogger.DisableLog("rdApp.*")
-
-except ImportError:
-    pass
 
 
 def read_records_from_gzipped_sdf(sdf_path: Path) -> Generator[str, None, None]:
     # https://en.wikipedia.org/wiki/Chemical_table_file#SDF"
     current_record = ""
+    # A data field's value can be the line `$$$$`: PubChem substance record
+    # SID 172438852 has it as the value of PUBCHEM_EXT_DATASOURCE_REGID and of
+    # PUBCHEM_XREF_EXT_ID. Splitting on every such line splits that record into
+    # three, and the two extra parts get the same molfile ID from
+    # `get_molfile_id`.
+    #
+    # Only a `$$$$` outside a field value ends a record. A `>` header line starts
+    # a value, a blank line ends it, and every line in between is part of the
+    # value.
+    # http://www.dalkescientific.com/writings/diary/archive/2020/09/18/handling_the_sdf_record_delimiter.html
+    inside_data_value = False
     # TODO: guard file opening.
     with gzip.open(sdf_path, "rb") as gzipped_sdf:
         # Decompress SDF line-by-line to avoid loading entire SDF into memory.
         for decompressed_line in gzipped_sdf:
             decoded_line = decompressed_line.decode("utf-8", "backslashreplace")
             current_record += decoded_line
-            if decoded_line.strip() == "$$$$":
-                # TODO: harden SDF parsing according to
-                # http://www.dalkescientific.com/writings/diary/archive/2020/09/18/handling_the_sdf_record_delimiter.html.
-                yield current_record
-                current_record = ""
+            # Check the first character first: it is cheap, and most lines are
+            # connection-table or value lines that match none of the three
+            # cases. `>` and `$$$$` both start in column 1 of an SDF.
+            first_character = decoded_line[:1]
+            if first_character == "$":
+                if not inside_data_value and decoded_line.strip() == "$$$$":
+                    yield current_record
+                    current_record = ""
+            elif first_character == ">":
+                inside_data_value = True
+            elif decoded_line.isspace():
+                inside_data_value = False
 
     return None
 
@@ -43,30 +49,3 @@ def select_records_from_gzipped_sdf(
             yield molfile_id, molfile
 
     return None
-
-
-def _permute(indices: list[int]) -> list[int]:
-    # Shuffle without in-place mutation.
-    # See https://docs.python.org/3/library/random.html#random.shuffle.
-    return random.sample(indices, len(indices))
-
-
-def permute_molblock(molblock: str) -> str | None:
-    mol = Chem.MolFromMolBlock(
-        molblock, sanitize=False, removeHs=False, strictParsing=False
-    )
-    if mol is None:
-        return None
-
-    atom_indices = [atom.GetIdx() for atom in mol.GetAtoms()]
-    if not atom_indices:
-        return None
-
-    atom_indices_permuted = _permute(atom_indices)
-    if len(atom_indices) > 1:
-        # Enforce different permutation of atom indices.
-        while atom_indices_permuted == atom_indices:
-            atom_indices_permuted = _permute(atom_indices)
-    mol_permuted = Chem.RenumberAtoms(mol, atom_indices_permuted)
-
-    return Chem.MolToMolBlock(mol_permuted, kekulize=False)

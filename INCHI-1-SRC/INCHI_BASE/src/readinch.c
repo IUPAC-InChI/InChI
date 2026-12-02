@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <stdlib.h>
 #include <limits.h>
@@ -176,9 +141,10 @@ int Extract0DParities( inp_ATOM *at,
             sb_ord_from_i1 = sb_ord_from_i2 = sn_ord_from_i1 = sn_ord_from_i2 = -1;
             i1n = i2n = i1 = i2 = MAX_ATOMS + 1;
 
-            if (( type == INCHI_StereoType_Tetrahedral ||
-                ((type == INCHI_StereoType_Allene ) &&
-                  0 <= a2 && a2 < nNumAtoms)) ||
+            /* Tetrahedral and allene need a valid centre: at[a2] is read below (GH #324) */
+            if (( ( type == INCHI_StereoType_Tetrahedral ||
+                    type == INCHI_StereoType_Allene ) &&
+                  0 <= a2 && a2 < nNumAtoms) ||
                   (type == INCHI_StereoType_DoubleBond &&
                   a2 == NO_ATOM)) /* djb-rwth: addressing LLVM warning */
             {
@@ -1229,7 +1195,7 @@ int InchiToInpAtom( INCHI_IOSTREAM *inp_file,
                             }
                             else
                             {
-                                xyz = strtod(p, &q);
+                                xyz = inchi_strtod(p, (const char **)&q); /* GH #100 */
                                 bNonZeroXYZ = fabs(xyz) > MIN_BOND_LENGTH;
                                 if (q != NULL)
                                 {

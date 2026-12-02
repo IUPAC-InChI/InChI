@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <string.h>
 #include <stdlib.h>
@@ -694,12 +659,17 @@ int get_num_H( const char* elname,
     {
         num_H = inp_num_H;
     }
-    else if (atom_input_valence && ( atom_input_valence != 15 || chem_bonds_valence ))
+    else if (atom_input_valence && atom_input_valence != 15)
     {
         num_H = inchi_max( 0, atom_input_valence - chem_bonds_valence );
     }
-    else if ( atom_input_valence == 15 && !chem_bonds_valence )
+    else if ( atom_input_valence == 15 )
     {
+        /* Explicit zero valence (V3000 VAL=-1 / V2000 valence field 15): the */
+        /* atom must carry neither implicit H nor (chemically) any bonds. Honour */
+        /* the zero valence regardless of whether bonds were drawn, instead of */
+        /* treating 15 as a literal target valence and adding 15 - chem_bonds_valence */
+        /* hydrogens (github #105). */
         num_H = 0;
     }
     else if (MIN_ATOM_CHARGE <= charge &&
@@ -1480,7 +1450,6 @@ int read_upto_delim( char **pstring, char *field, int maxlen, char* delims )
     }
 
     mystrncpy( field, p, n + 1 );
-    field[n + 1] = '\0';
 
     if ( !p[n] )
     {

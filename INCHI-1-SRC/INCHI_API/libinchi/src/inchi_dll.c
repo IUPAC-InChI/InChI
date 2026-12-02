@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 
 #include <stdio.h>
@@ -390,12 +355,6 @@ static int GetINCHI1( inchi_InputEx *extended_input,
     inchi_Input prev_versions_input;
     inchi_Input *pvinp = &prev_versions_input;
 
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
-#endif
-
     pvinp->atom = extended_input->atom;
     pvinp->num_atoms = extended_input->num_atoms;
     pvinp->num_stereo0D = extended_input->num_stereo0D;
@@ -540,6 +499,18 @@ static int GetINCHI1( inchi_InputEx *extended_input,
     /* Ensure standardness */
     if (enforce_std_format)
     {
+        /*
+         * (@nnuk)
+         * Keep Molecular Inorganics processing enabled in GetStdINCHI().
+         * Discard legacy salt and metal-bond handling for this API path.
+         */
+        ip->bMolecularInorganics = 1;
+
+        ip->bTautFlags &= ~(TG_FLAG_DISCONNECT_SALTS |
+            TG_FLAG_DISCONNECT_COORD |
+            TG_FLAG_RECONNECT_COORD |
+            TG_FLAG_CHECK_VALENCE_COORD);
+
         if (ip->bINChIOutputOptions & INCHI_OUT_SAVEOPT)
         {
             ip->bINChIOutputOptions &= ~INCHI_OUT_SAVEOPT;
@@ -869,18 +840,30 @@ int INCHI_DECL CheckINCHI( const char *szINCHI, const int strict )
         return INCHI_INVALID_VERSION;
     }
 
-    /* .. optionally has a 'standard' flag character */
+    /* Determine the InChI calculation-class designator.
+     * Historical InChI=1/... remains accepted as non-standard input.
+     */
     pos_slash1 = LEN_INCHI_STRING_PREFIX + 1;
+
     if (szINCHI[pos_slash1] == 'S')
     {
-        /* Standard InChI ==> standard InChIKey */
         ret = INCHI_VALID_STANDARD;
         pos_slash1++;
     }
     else if (szINCHI[pos_slash1] == 'B')
     {
-        /* Beta version InChI ==> non-standard */
         ret = INCHI_VALID_BETA;
+        pos_slash1++;
+    }
+    else if (szINCHI[pos_slash1] == 'N')
+    {
+        ret = INCHI_VALID_NON_STANDARD;
+        pos_slash1++;
+    }
+
+    /* Molecular Inorganics subversion designator */
+    if (szINCHI[pos_slash1] == 'B')
+    {
         pos_slash1++;
     }
 
@@ -922,7 +905,7 @@ int INCHI_DECL CheckINCHI( const char *szINCHI, const int strict )
             }
             if (i > pos_slash1 + 1)
             {
-                /* Not in main formula layer... */ 
+                /* Not in main formula layer... */
                 if (!islower(pp))
                 {
                     /* only lowercase letters are allowed */
@@ -973,7 +956,22 @@ int INCHI_DECL CheckINCHI( const char *szINCHI, const int strict )
         }
         else
         {
-            if (strcmp( inchi_inp.szInChI, inchi_out.szInChI ))
+            const char *in_str = inchi_inp.szInChI;
+            const char *out_str = inchi_out.szInChI;
+
+            /*
+             * Historical non-standard InChI=1/ input is normalized
+             * to the explicit InChI=1N/ form during InChI-to-InChI
+             * conversion. Ignore only this prefix difference.
+             */
+            if (!strncmp(in_str, "InChI=1/", 8) &&
+                !strncmp(out_str, "InChI=1N/", 9))
+            {
+                in_str += 8;
+                out_str += 9;
+            }
+
+            if (strcmp(in_str, out_str))
             {
                 ret = INCHI_FAIL_I2I;
             }
@@ -3289,7 +3287,7 @@ int SetInChIExtInputByExtOrigAtData( OAD_Polymer     *orp,
             /* unitk = ( *iip )->units[k]; */
             if (!unitk[k])
             {
-                err = 9001; 
+                err = 9001;
                 goto preexitf;
             }
             iip_tmp->units[k] = unitk[k];
@@ -3309,7 +3307,7 @@ int SetInChIExtInputByExtOrigAtData( OAD_Polymer     *orp,
             uk_al_tmp[k] = (int*)inchi_calloc(unitk[k]->na, sizeof(int));
             if (!uk_al_tmp[k])
             {
-                err = 9001; 
+                err = 9001;
                 goto preexitf;
             }
             unitk[k]->alist = uk_al_tmp[k];
@@ -3336,6 +3334,7 @@ int SetInChIExtInputByExtOrigAtData( OAD_Polymer     *orp,
                 unitk[k]->blist = NULL;
             }
 
+            inchi_free(unitk[k]->blist); /* GH #209: was leaked */
             inchi_free(unitk[k]);
             inchi_free(uk_al_tmp[k]);
         }

@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <stdlib.h>
 #include <ctype.h>
@@ -283,7 +248,7 @@ MOL_FMT_DATA * MolfileReadDataLines( INCHI_IOSTREAM *inp_file,
     }
     else
     {
-        retcode = MolfileV3000ReadAtomsBlock( pCtab, inp_file, retcode, pStrErr );
+        retcode = MolfileV3000ReadAtomsBlock( pCtab, inp_file, treat_polymers, retcode, pStrErr );
     }
     if (retcode)
     {
@@ -339,7 +304,7 @@ MOL_FMT_DATA * MolfileReadDataLines( INCHI_IOSTREAM *inp_file,
         /* SGroup, 3D, link line(s), collections, END CTAB */
         if (pCtab->v3000)
         {
-            retcode = MolfileV3000ReadTailOfCTAB( pCtab, inp_file, retcode, pStrErr );
+            retcode = MolfileV3000ReadTailOfCTAB( pCtab, inp_file, treat_polymers, retcode, pStrErr );
             if (retcode)
             {
                 if (retcode < 0)
@@ -1431,12 +1396,13 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
                                 int err,
                                 char *pStrErr )
 {
+    enum { SG_NUMS_SIZE = 8, SG_LIST_SIZE = 15 };
     S_SHORT  num_entries;
     S_SHORT  num_atoms = ctab->n_atoms;
     S_SHORT  num_bonds = ctab->n_bonds;
     int j, index = -1, ret;
     char  stmp[4], stmplong[81];
-    S_SHORT sg_nums[8], sg_num = -1, sg_atoms[15], sg_bonds[15], tmp;
+    S_SHORT sg_nums[SG_NUMS_SIZE], sg_num = -1, sg_atoms[SG_LIST_SIZE], sg_bonds[SG_LIST_SIZE], tmp;
     int q, fail = 0, len;
     /* djb-rwth: removing redundant variables */
 #if ( DEBUG_POLYMERS == 1 )
@@ -1459,7 +1425,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
     */
     if ( !strcmp( szType, "STY" )
          && 0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p )
-         && 1 <= num_entries && num_entries <= 8 )
+         && 1 <= num_entries && num_entries <= SG_NUMS_SIZE )
     {
         for (j = 0; j < num_entries; j++)
         {
@@ -1540,7 +1506,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
     */
     else if (!strcmp( szType, "SST" ) &&
               0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p ) &&
-              1 <= num_entries && num_entries <= 8)
+              1 <= num_entries && num_entries <= SG_NUMS_SIZE)
     {
         for (j = 0; j < num_entries; j++)
         {
@@ -1590,7 +1556,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
     /*    SLB - Sgroup Labels */
     else if (!strcmp( szType, "SLB" ) &&
               0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p ) &&
-              1 <= num_entries && num_entries <= 8)
+              1 <= num_entries && num_entries <= SG_NUMS_SIZE)
     {
         for (j = 0; j < num_entries; j++)
         {
@@ -1623,7 +1589,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
     */
     else if (!strcmp( szType, "SCN" ) &&
               0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p ) &&
-              1 <= num_entries && num_entries <= 8)
+              1 <= num_entries && num_entries <= SG_NUMS_SIZE)
     {
         for (j = 0; j < num_entries; j++)
         {
@@ -1670,7 +1636,8 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
     else if (!strcmp( szType, "SAL" ))
     {
         if (0 < MolfileReadField( &sg_num, 4, MOL_FMT_SHORT_INT_DATA, &p ) &&
-              0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p ))
+              0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p ) &&
+              1 <= num_entries && num_entries <= SG_LIST_SIZE)
         {
             index = MolFmtSgroups_GetIndexBySgroupId( sg_num, &( ctab->sgroups ) );
             if (-1 == index)
@@ -1715,7 +1682,8 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
     else if (!strcmp( szType, "SBL" ))
     {
         if (0 < MolfileReadField( &sg_num, 4, MOL_FMT_SHORT_INT_DATA, &p ) &&
-            0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p ))
+            0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p ) &&
+            1 <= num_entries && num_entries <= SG_LIST_SIZE)
         {
             index = MolFmtSgroups_GetIndexBySgroupId( sg_num, &( ctab->sgroups ) );
             if (-1 == index)

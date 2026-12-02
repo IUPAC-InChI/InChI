@@ -1,41 +1,6 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- *
- * The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
  */
 
 #ifndef _STRUTIL_H_
@@ -99,6 +64,10 @@ extern "C"
 
     } ElementsMolecularInorganics;
 
+    /* MolecularInorganicsPreprocessing() result: the structure has a
+     * charge-separated bond to a metal outside Group 1/2 whose element pair
+     * the bond table cuts (e.g. Ag(+)-F(-)); it is rejected with an error. */
+#define MI_ERR_CHARGE_SEPARATED_NON_GROUP12 (-2)
     /* (@nnuk : Nauman Ullah Khan) :: Main function for molecular inorganics */
     int MolecularInorganicsPreprocessing(ORIG_ATOM_DATA* orig_at_data, INPUT_PARMS* ip);
     /* (@nnuk : Nauman Ullah Khan) :: Function related to molecular inorganics, for getting the binary value of the electronegativity difference between any two elements */
@@ -111,38 +80,6 @@ extern "C"
     int getElValenceforMolecularInorganics(int nPeriodicNum, int charge, int val_num);
     /* Function retrieves element type value for molecular inorganics functionality*/
     int getElTypeforMolecularInorganics(int nPeriodicNum);
-
-    /**
-     * @nnuk
-     *
-     * @brief Determine whether a metal-ligand bond must always be preserved
-     *        during Molecular Inorganics preprocessing. The metal ligand
-     *        bond must always be kept when the neighbour is another metal
-     *        atom or the bond is Coordinative bond or the bond type is
-     *        greater than 1.
-     *
-     *        Some description on
-     *        how InChI sees the bond types:
-     *        Bond type 1 = Single Bond
-     *        Bond type 2 = Double Bond
-     *        Bond type 3 = Triple Bond
-     *        Bond type 4 = Aromatic Bond
-     *        Bond type 9 = Coordinative Bond
-     *
-     *
-     * @param at         Input atom array.
-     * @param metal_idx  Index of the metal atom.
-     * @param neigh_idx  Index of the neighboring atom.
-     * @param bond_pos   Position of the bond in the metal neighbor list.
-     *
-     * @return int
-     *  1 if the bond must be preserved.
-     *  0 if the bond may still be evaluated for disconnection.
-     */
-    int MolecularInorganicsKeepBond(inp_ATOM* at,
-                                    int metal_idx,
-                                    int neigh_idx,
-                                    int bond_pos);
 
     /**
      * @brief Set the enhanced stereochemistry for t- and m-layers
@@ -286,6 +223,7 @@ extern "C"
      * @param inp_at Pointer to atom array
      * @param inp_norm_data Pointer to normalized atom data
      * @param num_inp_at Number of atoms
+     * @param keep_explicit_HDT keep HDT atoms in case of polymers with leaving group
      * @param nUserMode User mode
      * @param pbTautFlags Tautomer flags
      * @param pbTautFlagsDone Tautomer flags completed
@@ -303,6 +241,7 @@ extern "C"
                      inp_ATOM *inp_at,
                      INP_ATOM_DATA *inp_norm_data[2],
                      int num_inp_at,
+                     const unsigned char* keep_explicit_HDT,
                      INCHI_MODE nUserMode,
                      INCHI_MODE *pbTautFlags,
                      INCHI_MODE *pbTautFlagsDone,

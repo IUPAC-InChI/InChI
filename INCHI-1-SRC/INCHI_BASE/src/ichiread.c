@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <string.h>
 #include <ctype.h>
@@ -106,6 +71,12 @@ typedef enum tagModeProtonIsoExchgH
     MODE_PIXH_ADD_A_PIXH_COMPONENT, /* 3 */
     MODE_PIXH_KEEP_TOTALS         /* 4 */
 } MODE_PIXH;
+
+#define INCHI_INPUT_CLASS_MASK         0x03
+#define INCHI_INPUT_CLASS_NONSTANDARD  0x00
+#define INCHI_INPUT_CLASS_STANDARD     0x01
+#define INCHI_INPUT_CLASS_BETA         0x02
+#define INCHI_INPUT_MI_MARKER          0x04
 
 
 /* Local prototypes */
@@ -702,12 +673,6 @@ int ReadWriteInChI(INCHI_CLOCK* ic,
             pRealOut = pTmpOut;
     }
 
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
-#endif
-
     memset(szMessage, 0, sizeof(szMessage)); /* djb-rwth: memset_s C11/Annex K variant? */
     memset(&OneInput, 0, sizeof(OneInput)); /* djb-rwth: memset_s C11/Annex K variant? */
     memset(pLine, 0, sizeof(pLine[0])); /* djb-rwth: memset_s C11/Annex K variant? */
@@ -868,13 +833,13 @@ int ReadWriteInChI(INCHI_CLOCK* ic,
             }
             /* inchi_ios_print( pRealOut, ""); */
 
-            /* Does not allow conversion non-standard->standard */
-            /* (force target to be non-standard also)           */
+            /* Does not allow conversion of a non-standard input to Standard output. */
             if (ip_inp->bINChIOutputOptions & INCHI_OUT_STDINCHI)
             {
-                if (!input_is_stdinchi)
+                if ((input_is_stdinchi & INCHI_INPUT_CLASS_MASK) ==
+                    INCHI_INPUT_CLASS_NONSTANDARD)
                 {
-                    /* Input InChI is a non-standard one  */
+                    /* Input InChI is non-standard. */
                     ip->bINChIOutputOptions &= ~INCHI_OUT_STDINCHI;
                     /*
                     if (szCurHdr && szCurHdr[0])
@@ -885,6 +850,24 @@ int ReadWriteInChI(INCHI_CLOCK* ic,
                 }
             }
 
+            /*
+             * Preserve the input calculation-class designator and subversion
+             * designator when an InChI is converted or restored to a structure.
+             */
+            if (bInChI2InChI || bInChI2Structure)
+            {
+                ip->bReadInChIOptions &= ~(READ_INCHI_INPUT_BETA | READ_INCHI_INPUT_MI);
+
+                if ((input_is_stdinchi & INCHI_INPUT_CLASS_MASK) == INCHI_INPUT_CLASS_BETA)
+                {
+                    ip->bReadInChIOptions |= READ_INCHI_INPUT_BETA;
+                }
+
+                if (input_is_stdinchi & INCHI_INPUT_MI_MARKER)
+                {
+                    ip->bReadInChIOptions |= READ_INCHI_INPUT_MI;
+                }
+            }
 
             treat_save_opt = ip->bINChIOutputOptions & INCHI_OUT_SAVEOPT;
 
@@ -1044,7 +1027,7 @@ int ReadWriteInChI(INCHI_CLOCK* ic,
             }
 
             /* InChI --> Structure */
-            else if (bInChI2Structure)
+            if (bInChI2Structure)
             {
                 char* result_string;
 
@@ -5035,7 +5018,7 @@ int ReadInChILine(INCHI_IOSTREAM* pInp,
     int  state = -1, prev_state = -1;
     int  bAbc = -1;                    /* -1=> undefined, 0=> decimal, 1=> abc (compressed) */
 
-    const int len_std_prefix = 8;
+    const int len_version_prefix = (int)(sizeof("InChI=1") - 1);
     size_t k = 0;
     unsigned char let1 = 0, let2 = 0;
     const char a2p[] = "ABCDEFGHIJKLMNOP";
@@ -5099,14 +5082,38 @@ next_line:
         }
 
 
-    /* Check if got a standard InChI */
-    if (pLine->str && (pLine->len == len_std_prefix) && (pLine->str[len_std_prefix - 1] == 'S')) /* djb-rwth: fixing a NULL pointer dereference */
+    /*
+     * Preserve the calculation-class designator and Molecular Inorganics
+     * subversion designator from the input prefix. Historical InChI=1/...
+     * remains accepted as non-standard input.
+     */
+    *bStdFormat = INCHI_INPUT_CLASS_NONSTANDARD;
+
+    if (pLine->str &&
+        (pLine->len == len_version_prefix + 1 ||
+         (pLine->len == len_version_prefix + 2 &&
+          pLine->str[len_version_prefix + 1] == 'B')))
     {
-        *bStdFormat = 1;
-    }
-    else
-    {
-        *bStdFormat = 0;
+        switch (pLine->str[len_version_prefix])
+        {
+        case 'S':
+            *bStdFormat = INCHI_INPUT_CLASS_STANDARD;
+            break;
+
+        case 'B':
+            *bStdFormat = INCHI_INPUT_CLASS_BETA;
+            break;
+
+        case 'N':
+            *bStdFormat = INCHI_INPUT_CLASS_NONSTANDARD;
+            break;
+        }
+
+        if (pLine->len == len_version_prefix + 2 &&
+            strchr("SBN", pLine->str[len_version_prefix]))
+        {
+            *bStdFormat |= INCHI_INPUT_MI_MARKER;
+        }
     }
 
     state = IST_MOBILE_H_FORMULA;
@@ -6695,7 +6702,7 @@ int ParseSegmentSp3(const char* str,			/* input; string of segment starting with
             p = pStart;
         }
 #if (FIX_DALKE_BUGS == 1)
-        if (iComponent + mpy_component > nNumComponents)
+        if (mpy_component < 1 || iComponent + mpy_component > nNumComponents)
         {
             ret = RI_ERR_SYNTAX;
             goto exit_function;
@@ -7144,7 +7151,7 @@ int ParseSegmentSp2(const char* str,
                 p = pStart;
             }
 #if (FIX_DALKE_BUGS == 1)
-        if (iComponent + mpy_component > nNumComponents)
+        if (mpy_component < 1 || iComponent + mpy_component > nNumComponents)
         {
             ret = RI_ERR_SYNTAX; /* syntax error */
             goto exit_function;
@@ -8371,6 +8378,12 @@ int ParseSegmentMobileH(const char* str,
                 ret = RI_ERR_SYNTAX; /* syntax error */
                 goto exit_function;
             }
+            /* multiplier must not run past the last component */
+            if (iComponent + mpy_component > nNumComponents)
+            {
+                ret = RI_ERR_SYNTAX; /* syntax error */
+                goto exit_function;
+            }
             p++;
         }
         else
@@ -8499,7 +8512,8 @@ int ParseSegmentMobileH(const char* str,
                         p = q;
                     }
                 }
-                if (curAtom > nxtAtom || nxtAtom > numCtAtoms || p > pTaut)
+                if (curAtom <= 0 || curAtom > nxtAtom ||
+                    nxtAtom > numCtAtoms || p > pTaut)
                 {
                     ret = RI_ERR_SYNTAX; /* syntax error */
                     goto exit_function;
@@ -8612,7 +8626,7 @@ int ParseSegmentMobileH(const char* str,
 #endif
                     }
                     /* consitency check */
-                    if (!curAtom || curAtom > numCtAtoms ||
+                    if (curAtom <= 0 || curAtom > numCtAtoms ||
                         nxtAtom < curAtom || nxtAtom > numCtAtoms)
                     {
                         ret = RI_ERR_SYNTAX; /* syntax error */
@@ -10967,7 +10981,7 @@ void TreatErrorsInReadInChIString(int            nReadStatus,
                 }
                 else
                 {
-                    inchi_ios_eprint(pOut, "InChI=1//\n");
+                    inchi_ios_eprint(pOut, "InChI=1N//\n");
                 }
             }
         }
@@ -11030,10 +11044,23 @@ int ConvertInChI2InChI(INPUT_PARMS* ip,
     SetHillFormFromInChI(pOneInput);
 #endif
 
-    ret = OutputInChIAsRequested(pCG, pOut, pLog, ip, sd,
-        pOneInput, num_components,
-        nModeProtonIsoExchgH,
-        num_inp, save_opt_bits);
+    /*
+     * Legacy metal handling cannot be applied during InChI-to-InChI
+     * conversion because the structure is not reconstructed and the
+     * metal-bond processing is therefore not rerun.
+     */
+    if (!ip->bMolecularInorganics && (ip->bReadInChIOptions & READ_INCHI_INPUT_MI))
+    {
+        inchi_ios_eprint(pLog, "LegacyMetalHandling cannot be used with InChI2InChI for Molecular Inorganics input\n");
+        ret = RI_ERR_PROGR;
+    }
+    else
+    {
+        ret = OutputInChIAsRequested(pCG, pOut, pLog, ip, sd,
+            pOneInput, num_components,
+            nModeProtonIsoExchgH,
+            num_inp, save_opt_bits);
+    }
 
 #if ( !defined(TARGET_API_LIB) && defined(TARGET_EXE_STANDALONE) )
 
@@ -11165,7 +11192,7 @@ int ConvertInChI2InChI(INPUT_PARMS* ip,
             }
             else
             {
-                inchi_ios_eprint(pOut, "InChI=1//\n");
+                inchi_ios_eprint(pOut, "InChI=1N//\n");
             }
         }
 
@@ -11263,7 +11290,8 @@ int ConvertInChI2Struct(ICHICONST INPUT_PARMS* ip_inp,
     /* Preliminaries */
     InchiTimeGet(pulTStart);
 
-    if (input_is_stdinchi)
+    if ((input_is_stdinchi & INCHI_INPUT_CLASS_MASK) == INCHI_INPUT_CLASS_STANDARD ||
+        (input_is_stdinchi & INCHI_INPUT_CLASS_MASK) == INCHI_INPUT_CLASS_BETA)
     {
         if (ip_inp->bINChIOutputOptions & INCHI_OUT_STDINCHI)
         {
@@ -11757,7 +11785,7 @@ int DetectAndExposePolymerInternals(INCHI_IOSTREAM* is)
             ret = -1;
             goto endf;
         }
-#endif        
+#endif
         if (element[0] != 'H' || element[1])
         {
             nheavy += ntimes * elindex;
