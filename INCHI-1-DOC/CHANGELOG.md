@@ -12,6 +12,8 @@
 
 ### Changed
 
+- GHI #254: Polymer SRUs with more than two crossing bonds are now supported when the Polymers option is enabled. All crossing bonds are represented in the /z layer, including support for reverse InChI-to-structure conversion with Fixed-H layers and component transpositions. Legacy CRU folding and frame-shift analysis are skipped for the entire structure when a multi-ended SRU is present. Consequently, different repeating-unit boundary placements of the same polymer may produce different InChIs. The extended /z layer syntax is not supported by older InChI versions and may cause failures during reverse conversion, including a reported segmentation fault in v1.07.5.
+- We switched the software versioning from semantic versioning (https://semver.org) to calendar versioning (https://calver.org). On Unix and macOS this changes the soname of the library artifact from `1.07` to `2026`, even though we don't break the ABI.
 - We switched the software versioning from semantic versioning (https://semver.org) to calendar versioning (https://calver.org). On Unix and macOS this changes the soname of the library artifact from `1.07` to `2027`, even though we don't break the ABI.
 - GHI #197: Release artifacts have been renamed, and the `libinchi` artifact now carries a `SOVERSION`.
 - The generated InChI for qualifying chelate complexes may intentionally change from a disconnected representation to a connected representation. In particular, the Ti bis-flavonoid regression case is now represented as connected `C30H18O14Ti` instead of disconnected `2C15H10O7.Ti` components.
@@ -27,6 +29,10 @@
 
 ### Fixed
 
+- Fixed an out-of-bounds array access in `OAD_Polymer_SetAtProps()` when determining ring-system seniority for polymeric pseudoatoms.
+- Fixed inconsistent pseudoatom classification during reverse conversion of two-ended polymer SRUs with mixed pseudoatom and non-pseudoatom caps, aligning it with forward polymer preprocessing.
+- Fixed undefined behaviour in `Canon_INChI3()` caused by zero-length `memcpy()` operations with null pointers during non-isotopic and isotopic stereochemical canonicalization.
+- Fixed a memory leak in `ParseSegmentMobileH()` caused by overwriting an allocated hydrogen array during Fixed-H layer processing.
 - GHI #52: V3000 Molfiles declaring zero bonds but containing an explicit empty BEGIN BOND / END BOND block are now parsed correctly instead of failing with Error 71 ("No V3000 CTAB end marker").
 - GHI #236: v1.07.5 no longer reads structures from standard input, which worked in v1.06. Input from `stdin` is read again when the first command line argument is an option, non-seekable inputs such as `/dev/stdin` and named pipes are supported, and an input file placed after the options is accepted at an interactive terminal.
 - GHI #252: Explicit H/D/T atoms used as polymer crossing-bond end groups are now preserved during terminal-H processing when the `Polymers` option is enabled. This allows valid SRU/CRU structures with explicit hydrogen leaving groups to be processed instead of being rejected as unsupported. The retained H/D/T atom is represented explicitly as a numbered atom in the `/c` layer rather than being converted to an implicit hydrogen.

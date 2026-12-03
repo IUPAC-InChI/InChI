@@ -77,6 +77,7 @@ int InChI2Atom(INCHI_CLOCK* ic,
     InpInChI* OneInput)
 {
     int ret = 0;
+    int sync_mobile_h = 0;
 
     int iINChI = (bI2A_Flag & I2A_FLAG_RECMET) ? INCHI_REC : INCHI_BAS;
     int bMobileH = (bI2A_Flag & I2A_FLAG_FIXEDH) ? TAUT_NON : TAUT_YES;
@@ -162,6 +163,14 @@ int InChI2Atom(INCHI_CLOCK* ic,
     {
         int a, k, new_num;
         OAD_Polymer* p = OneInput->polymer;
+        /* Synchronize Fixed-H and Mobile-H pseudoatom classification
+         * when both representations have the same numbered skeleton.
+         */
+        sync_mobile_h = pInChI[1] && pInChI[0]->nAtom && pInChI[1]->nAtom && pInChI[0]->nNumberOfAtoms > 0 &&
+            pInChI[0]->nNumberOfAtoms == pInChI[1]->nNumberOfAtoms && pInChI[0]->lenConnTable > 0 &&
+            pInChI[0]->lenConnTable == pInChI[1]->lenConnTable && pInChI[0]->nConnTable &&
+            pInChI[1]->nConnTable && !memcmp(pInChI[0]->nAtom, pInChI[1]->nAtom, pInChI[0]->nNumberOfAtoms * sizeof(pInChI[0]->nAtom[0])) &&
+            !memcmp(pInChI[0]->nConnTable, pInChI[1]->nConnTable, pInChI[0]->lenConnTable * sizeof(pInChI[0]->nConnTable[0]));
         pStruct->n_pzz = 0;
         pStruct->n_zy = 0;
         for (a = 0; a < pInChI[0]->nNumberOfAtoms; a++)
@@ -170,15 +179,69 @@ int InChI2Atom(INCHI_CLOCK* ic,
             if (pInChI[0]->nAtom[a] == EL_NUMBER_ZZ)
             {
                 new_num = EL_NUMBER_ZY; /* Zy */
+
                 for (k = 0; k < p->n; k++)
                 {
-                    if ((aglob == p->units[k]->cap1) || (aglob == p->units[k]->cap2))
+                    const OAD_PolymerUnit* unit = p->units[k];
+
+                    if (unit->nb > 2 && unit->blist)
                     {
+                        int crossing_bond_index;
+
+                        /* Recognize all caps of multi-ended polymer units. */
+                        for (crossing_bond_index = 0;
+                            crossing_bond_index < unit->nb;
+                            crossing_bond_index++)
+                        {
+                            int cap = unit->blist[2 * crossing_bond_index];
+
+                            if (aglob == cap)
+                            {
+                                new_num = EL_NUMBER_ZZ;
+                                break;
+                            }
+                        }
+
+                        if (new_num == EL_NUMBER_ZZ)
+                        {
+                            break;
+                        }
+                    }
+                    else if (aglob == unit->cap1 || aglob == unit->cap2)
+                    {
+                        if (unit->nb == 2)
+                        {
+                            int other_cap = (aglob == unit->cap1) ?
+                                unit->cap2 : unit->cap1;
+                            int other_index = other_cap - iAtNoOffset - 1;
+
+                            /* Classify a cap of a two-ended unit as polymeric Zz only
+                             * if the opposite cap is also a pseudoatom, consistent
+                             * with forward polymer preprocessing.
+                             */
+                            if (other_index < 0 ||
+                                other_index >= pInChI[0]->nNumberOfAtoms)
+                            {
+                                continue;
+                            }
+
+                            if (pInChI[0]->nAtom[other_index] != EL_NUMBER_ZZ &&
+                                pInChI[0]->nAtom[other_index] != EL_NUMBER_ZY)
+                            {
+                                continue;
+                            }
+                        }
+
                         new_num = EL_NUMBER_ZZ;
                         break;
                     }
                 }
+
                 pInChI[0]->nAtom[a] = new_num;
+                if (sync_mobile_h)
+                {
+                    pInChI[1]->nAtom[a] = new_num;
+                }
                 if (new_num == EL_NUMBER_ZY)
                 {
                     pStruct->n_zy++;
@@ -194,21 +257,46 @@ int InChI2Atom(INCHI_CLOCK* ic,
     ret = OneInChI2Atom(ic, pCG, ip, sd, szCurHdr, num_inp, pStruct,
         iComponent, 0 /* iAtNoOffset*/, bHasSomeFixedH, pInChI);
 
-    /* djb-rwth: fixing oss-fuzz issue #66758, #30283 */
-    if (pStruct->at && pStruct->at2)
+    /* Restore the external pseudoatom representation in the input
+     * InChI, independently of structure allocation success.
+     */
+    if (pInChI[0]->nAtom)
     {
         int a;
+
         for (a = 0; a < pInChI[0]->nNumberOfAtoms; a++)
         {
             if (pInChI[0]->nAtom[a] == EL_NUMBER_ZY)
             {
                 pInChI[0]->nAtom[a] = EL_NUMBER_ZZ;
-                pStruct->at[a].el_number = EL_NUMBER_ZZ;
-                strcpy(pStruct->at[a].elname, "Zz");
-                pStruct->at2[a].el_number = EL_NUMBER_ZZ;
-                strcpy(pStruct->at2[a].elname, "Zz");
-                pStruct->n_zy--;
-                pStruct->n_pzz++;
+
+                /* Preserve the existing structure allocation guard. */
+                /* djb-rwth: fixing oss-fuzz issue #66758, #30283 */
+                if (pStruct->at && pStruct->at2)
+                {
+                    pStruct->at[a].el_number = EL_NUMBER_ZZ;
+                    strcpy(pStruct->at[a].elname, "Zz");
+                    pStruct->at2[a].el_number = EL_NUMBER_ZZ;
+                    strcpy(pStruct->at2[a].elname, "Zz");
+                    pStruct->n_zy--;
+                    pStruct->n_pzz++;
+                }
+            }
+        }
+    }
+
+    /* Restore the external pseudoatom representation in the
+     * corresponding Mobile-H InChI after reconstruction.
+     */
+    if (sync_mobile_h)
+    {
+        int a;
+
+        for (a = 0; a < pInChI[1]->nNumberOfAtoms; a++)
+        {
+            if (pInChI[1]->nAtom[a] == EL_NUMBER_ZY)
+            {
+                pInChI[1]->nAtom[a] = EL_NUMBER_ZZ;
             }
         }
     }
@@ -474,7 +562,7 @@ int MergeStructureComponents(ICHICONST INPUT_PARMS* ip,
         pStruct1 = pStruct[iInchiRec][iMobileH][k].num_atoms ? pStruct[iInchiRec][iMobileH] + k :
             iAlternH >= 0 &&
             pStruct[iInchiRec][iAlternH][k].num_atoms ? pStruct[iInchiRec][iAlternH] + k : NULL;
-        if ((len = nAtomOffs[k + 1] - nAtomOffs[k]) && pStruct1) /* djb-rwth: addressing LLVM warning; fixing coverity ID #499555 */ 
+        if ((len = nAtomOffs[k + 1] - nAtomOffs[k]) && pStruct1) /* djb-rwth: addressing LLVM warning; fixing coverity ID #499555 */
         {
             memcpy(at + nAtomOffs[k], pStruct1->at2, len * sizeof(at[0]));
             if ((len2 = nDelHOffs[k + 1] - nDelHOffs[k])) /* djb-rwth: addressing LLVM warning */
@@ -564,6 +652,37 @@ int MergeStructureComponents(ICHICONST INPUT_PARMS* ip,
             a->orig_at_number += iShiftH;
         }
     }
+
+    /* Validate crossing bonds of multi-ended polymer units. */
+    if (pOneInput->polymer)
+    {
+        for (k = 0; k < pOneInput->polymer->n; k++)
+        {
+            const OAD_PolymerUnit* unit = pOneInput->polymer->units[k];
+
+            if (unit && unit->nb > 2)
+            {
+                if (!unit->blist)
+                {
+                    ret = RI_ERR_SYNTAX;
+                    goto exit_function;
+                }
+
+                for (i = 0; i < unit->nb; i++)
+                {
+                    int atom1 = unit->blist[2 * i];
+                    int atom2 = unit->blist[2 * i + 1];
+
+                    if (atom1 < 1 || atom1 > tot_atoms || atom2 < 1 || atom2 > tot_atoms || Inp_Atom_GetBondType(at, atom1 - 1, atom2 - 1) == -1)
+                    {
+                        ret = RI_ERR_SYNTAX;
+                        goto exit_function;
+                    }
+                }
+            }
+        }
+    }
+
     /* save the results */
     pOneInput->atom = at;
     pOneInput->num_atoms = tot_atoms;
@@ -1062,6 +1181,14 @@ int AllInchiToStructure(INCHI_CLOCK* ic,
             iAtNoOffset = 0;
             for (k = 0; k < cur_num_comp; k++)
             {
+                /* Polymer atom numbers refer to the Mobile-H layer.
+                 * Include preceding components even if their reverse
+                 * conversion was skipped.
+                 */
+                if (k > 0 && k - 1 < pOneInput->nNumComponents[iInchiRec][TAUT_YES])
+                {
+                    iAtNoOffset += pOneInput->pInpInChI[iInchiRec][TAUT_YES][k - 1].nNumberOfAtoms;
+                }
                 /* components */
                 if ((!iMobileH && !pOneInput->pInpInChI[iInchiRec][iMobileH][k].nNumberOfAtoms) ||
                     pOneInput->pInpInChI[iInchiRec][iMobileH][k].bDeleted ||
@@ -1109,7 +1236,7 @@ int AllInchiToStructure(INCHI_CLOCK* ic,
                 /****************************************************/
 
                 ret = InChI2Atom(ic, pCG, ip, sd, szCurHdr, num_inp, pStruct[iInchiRec][iMobileH] + k, k,
-                    iAtNoOffset /* 0*/, bCurI2A_Flag, bHasSomeFixedH, pOneInput);
+                    iAtNoOffset, bCurI2A_Flag, bHasSomeFixedH, pOneInput);
                 pStruct[iInchiRec][iMobileH][k].nLink = pOneInput->pInpInChI[iInchiRec][iMobileH][k].nLink;
                 if (ret < 0)
                 {
@@ -1128,7 +1255,6 @@ int AllInchiToStructure(INCHI_CLOCK* ic,
                     ret = 0; /* force to ignore the errors for now !!!! */
                     num_err++;
                 }
-                iAtNoOffset += pOneInput->pInpInChI[iInchiRec][iMobileH][k].nNumberOfAtoms;
             } /* k-th component */
         }
     }
@@ -1485,7 +1611,7 @@ void FreeInpInChI(InpInChI* pOneInput)
 
                         }
                     }
-#endif                    
+#endif
 
                 }
                 inchi_free(pOneInput->pInpInChI[iINChI][j]);
