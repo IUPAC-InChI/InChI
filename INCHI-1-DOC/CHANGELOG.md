@@ -1,6 +1,6 @@
 # Changelog
 
-## v2026.1
+## v2027.1-molecular_inorganics_beta1 2026-12-03
 
 ### Features
 
@@ -12,7 +12,7 @@
 
 ### Changed
 
-- We switched the software versioning from semantic versioning (https://semver.org) to calendar versioning (https://calver.org). On Unix and macOS this changes the soname of the library artifact from `1.07` to `2026`, even though we don't break the ABI.
+- We switched the software versioning from semantic versioning (https://semver.org) to calendar versioning (https://calver.org). On Unix and macOS this changes the soname of the library artifact from `1.07` to `2027`, even though we don't break the ABI.
 - GHI #197: Release artifacts have been renamed, and the `libinchi` artifact now carries a `SOVERSION`.
 - The generated InChI for qualifying chelate complexes may intentionally change from a disconnected representation to a connected representation. In particular, the Ti bis-flavonoid regression case is now represented as connected `C30H18O14Ti` instead of disconnected `2C15H10O7.Ti` components.
 - The InChI version prefix now consists of a calculation-class designator and, where applicable, a subversion designator. See README.
