@@ -1,32 +1,29 @@
 # Changelog
 
-## v2026.1
+## v2027.1-molecular_inorganics_beta1 2026-12-03
 
 ### Features
 
-- Molecular Inorganics processing (beta feature, see README) adds preprocessing for molecular inorganic and organometallic structures: MOLfile bond type 9 (coordinative bond) is accepted and normalised, haptic bonds and star atoms are handled, and metal-ligand bonds are disconnected according to a decision tree instead of unconditionally. The processing implies `NPZz`; qualifying Molecular Inorganics structures are generated with the `InChI=1BB/` version prefix in this release.
-- New option `EnhancedStereochemistry` (beta feature, see README) evaluates the V3000 `STEABS`/`STEREL`/`STERAC` stereo collections of the input MOLfile and recomputes the `/b`, `/t`, `/m` and `/s` layers accordingly, so that structures differing only in their absolute, relative or racemic stereo groups no longer receive identical identifiers.
-- `MolecularInorganics` and `EnhancedStereochemistry` are Beta features. `EnhancedStereochemistry` uses the `InChI=1B/` version prefix, while qualifying Molecular Inorganics structures use `InChI=1BB/`, where the second `B` is the Molecular Inorganics subversion designator.
+- New beta option `MolecularInorganics` (see README and GitHub PRs #107, #207, #219, #228, #229, #230, #242, #247, #280, #306, #309).
+- New beta option `EnhancedStereochemistry` (see README) evaluates the V3000 `STEABS`/`STEREL`/`STERAC` stereo collections of the input MOLfile and recomputes the `/b`, `/t`, `/m` and `/s` layers accordingly, so that structures differing only in their absolute, relative or racemic stereo groups no longer receive identical identifiers.
 - GHI #77: the maximum number of bonds per atom (`MAXVAL`) was raised from 20 to 50, so structures with highly connected atoms -- common in metal complexes -- are processed instead of rejected.
 - New library entry point `PermuteMolfileText()` produces a permuted copy of a MOLfile's atom and bond blocks; it is exported by `libinchi` and used by the invariance test suite, which no longer uses RDKit to permute input.
 - Valence 7 was added to neutral manganese.
 
 ### Changed
 
-- We switched the software versioning from semantic versioning (https://semver.org) to calendar versioning (https://calver.org). On Unix and macOS this changes the soname of the library artifact from `1.07` to `2026`, even though we don't break the ABI.
+- We switched the software versioning from semantic versioning (https://semver.org) to calendar versioning (https://calver.org). On Unix and macOS this changes the soname of the library artifact from `1.07` to `2027`, even though we don't break the ABI.
 - GHI #197: Release artifacts have been renamed, and the `libinchi` artifact now carries a `SOVERSION`.
-- Molecular Inorganics preprocessing now follows the revised bond-disconnection decision tree, preserving stereo-indicated metal bonds, linked-metal structures, and qualifying metal-containing chelate ring systems while applying the Group 1/2 and terminal-metal exceptions.
-- Molecular Inorganics processing is now enabled by default. The `LegacyMetalHandling` parameter restores the previous salt and metal-bond handling and produces non-standard output.
 - The generated InChI for qualifying chelate complexes may intentionally change from a disconnected representation to a connected representation. In particular, the Ti bis-flavonoid regression case is now represented as connected `C30H18O14Ti` instead of disconnected `2C15H10O7.Ti` components.
-- The InChI version prefix now consists of a calculation-class designator and, where applicable, a subversion designator. The supported version prefixes are `1S` (Standard), `1B` (Beta), and `1N` (non-standard), together with `1SB`, `1BB`, and `1NB` when the Molecular Inorganics `B` subversion designator is present. Molecular Inorganics remains Beta in this release and is therefore generated as `1BB`; `1SB` is supported for the future Standard Molecular Inorganics representation.
-- When a non-standard option is combined with a Beta feature, the non-standard calculation-class designator takes precedence. For example, `-NPZz -FixedH` on a structure containing a star atom now produces an `InChI=1N/...` identifier with `NA` InChIKey flags instead of `InChI=1B/...` with `BA` flags.
-- InChI-to-InChI conversion preserves the explicit calculation-class designator and Molecular Inorganics subversion designator. Historical `InChI=1/...` input remains accepted as non-standard input and is normalised to the explicit `InChI=1N/...` form.
-- InChIKey flags mirror the InChI calculation-class designator and Molecular Inorganics subversion designator: `SA`/`SB` for Standard, `BA`/`BB` for Beta, and `NA`/`NB` for non-standard identifiers. InChI strings using the new version-prefix notation are not compatible with InChI 1.07.x and earlier readers.
+- The InChI version prefix now consists of a calculation-class designator and, where applicable, a subversion designator. See README.
 - Implicit hydrogens are no longer added to metal atoms, and an explicit valence of zero in the input is honoured instead of being treated as "unspecified". Both change the `/h` layer of affected metal-containing structures.
 - `main()` was decoupled from `ichimain.c` into `inchi_main_cli.c`, so the CLI driver functions can be exercised by unit tests.
-- The periodic table and the Molecular Inorganics data tables were moved out of `util.c` into dedicated `eldata.{c,h}` and `molecular_inorganics.{c,h}` translation units, and the aromatic-bond utilities into `aromaticity.{c,h}`, each with Doxygen documentation and unit tests.
 - GitHub Actions are pinned to commit SHAs, workflow script-injection risks were removed, pull requests are now checked for unit-test coverage regressions, and issue and pull request templates were added.
 - Debug builds propagate `-fsanitize=address` to all targets. The test suite supports Python 3.11 and later.
+- CMake now provides install targets for the executables, library and headers (PR #260).
+- Canonicalisation now allocates node sets as needed instead of reserving the maximum for every structure, reducing memory use without changing identifiers (PR #299).
+- Periodic-table data and aromatic-bond utilities were moved into dedicated modules (PRs #229, #239).
+- The regression harness now reports crashes and timeouts per structure and preserves the previous reference file if a run is interrupted (PR #282).
 
 ### Fixed
 
@@ -37,11 +34,15 @@
 - GHI #249: heap buffer underflow in `ParseSegmentMobileH()` on non-positive mobile-H atom indexes; negative proton isotope indexes are also rejected instead of read out of bounds.
 - GHI #105: an explicit zero valence (V3000 `VAL=-1`, stored as the V2000 valence field value 15) was only honoured in `get_num_H()` for atoms without bonds. A zero-valence atom carrying a bond fell through to the literal-valence branch and gained `15 - chem_bonds_valence` implicit hydrogens, so ethane with `VAL=-1` on both carbons yielded `InChI=1S/C2H28/c1-2/h1-2H14`. Valence 15 is now treated as zero valence unconditionally, giving `InChI=1S/C2/c1-2`. No structure in either regression dataset (4190 records) is affected.
 - GHI #139: non-metal atoms carrying coordinative bonds were saturated with hallucinated hydrogens. The target valence is now derived from the element, its charge and the input valence before the H count is computed, instead of adding hydrogens afterwards.
-- GHI #101, #132, #166, #168, #174, #218: Molecular Inorganics bond handling -- disconnection of single bonds to Group 1/2 metals and oxygen, explicit H counts on coordinatively bound carbon atoms (Zeise salt), incorrect breaking of Fe-F and V-O bonds, retention of explicit metal-hydrogen bonds, and the order in which the rules are applied.
-- GHI #206: memory leaks in the Molecular Inorganics pipeline.
-- GHI #152: unit tests for Molecular Inorganics.
-- AuxInfo again contains atom coordinates when `MolecularInorganics` is used.
 - A heap buffer overflow in MOLfile permutation handling, truncation handling in `inchi_ios_print_nodisplay()`, and an unbounded neighbour scan in the aromatic-bond replacement code.
+- GHI #75 (PR #294): SDfile output switches to V3000 when a structure exceeds 999 atoms or 999 bonds, rather than writing an invalid V2000 counts line.
+- GHI #100 (PR #291): Molfile, SDfile and AuxInfo coordinates use `.` as the decimal separator regardless of locale. Comma-decimal locales no longer truncate input coordinates or lose stereochemistry.
+- GHI #146 (PR #293): With `Polymers` enabled, the V3000 reader retains star end groups and reads polymer Sgroups instead of rejecting structures that work in V2000.
+- GHI #311 (PR #312): `PermuteMolfileText()` preserves implicit hydrogens when reordering atoms. The invariance test also preserves empty Molfile header lines and reports read failures instead of silently passing (PR #310).
+- GHI #289 (PR #290): An out-of-range hydrogen isotope no longer causes a stack buffer overflow during ammonium salt disconnection.
+- Malformed V2000 polymer Sgroup atom and bond lists (`M  SAL` and `M  SBL`) are rejected when their counts exceed the per-line limit (PR #297).
+- GHI #298 (PR #301): Growing a string output stream now leaves room for the terminating NUL when printing long strings.
+- GHI #261 (PR #281): Unit-test helpers no longer require a compiler extension for zero-length arrays, allowing strict C++ builds.
 
 ## v1.07.5 2026-02-17
 
