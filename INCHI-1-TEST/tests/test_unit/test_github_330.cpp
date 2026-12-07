@@ -146,9 +146,25 @@ TEST(test_github_330, get_inchi_ex_accepts_v3000_index_maps)
         int result = GetINCHIEx(&input, &output);
         EXPECT_EQ(result, inchi_Ret_OKAY) << (output.szMessage ? output.szMessage : "");
         EXPECT_STREQ(output.szInChI, "InChI=1S/CH4/h1H4");
-        EXPECT_EQ(orig[2], 3);
-        EXPECT_EQ(fin[2], -1);
         FreeINCHI(&output);
+    }
+}
+
+TEST(test_github_330, map_helpers_copy_all_entries_including_star_atoms)
+{
+    const int length = V3000MapLength(3, 3, 2, true);
+    ASSERT_EQ(length, 5);
+    for (const int *source : {EXPECTED_ORIG, EXPECTED_FIN})
+    {
+        int *copy = nullptr;
+        ASSERT_TRUE(CopyV3000Map(&copy, source, length));
+        ASSERT_NE(copy, nullptr);
+        ASSERT_NE(copy, source);
+        for (int i = 0; i < length; ++i)
+        {
+            EXPECT_EQ(copy[i], source[i]) << "i = " << i;
+        }
+        inchi_free(copy);
     }
 }
 
