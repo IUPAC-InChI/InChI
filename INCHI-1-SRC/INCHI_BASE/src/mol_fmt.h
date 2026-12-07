@@ -514,8 +514,8 @@ typedef struct A_MOL_FMT_BOND
  *
  * @param n_non_star_atoms Number of non-star atoms.
  * @param n_star_atoms Number of star atoms.
- * @param atom_index_orig Original atom indices as supplied.
- * @param atom_index_fin Final atom indices, with -1 for star atoms.
+ * @param atom_index_orig Original atom indices as supplied (n_non_star_atoms + n_star_atoms entries).
+ * @param atom_index_fin Final atom indices, with -1 for star atoms (n_non_star_atoms + n_star_atoms entries).
  * @param n_sgroups Number of S-groups.
  * @param n_3d_constraints Number of 3D constraints.
  * @param n_collections Number of collections.

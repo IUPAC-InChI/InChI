@@ -464,6 +464,7 @@ int bIsStructChiral( PINChI2 *pINChI2[INCHI_NUM], int num_components[] );
 
 /* ORIG_ATOM_DATA  */
 
+/* Frees the contents of new_orig_atom before replacement, so it must be zeroed or own its contents. */
 int  OrigAtData_Duplicate( ORIG_ATOM_DATA *new_orig_atom, ORIG_ATOM_DATA *orig_atom );
 
 int  OrigAtData_RemoveAtom(ORIG_ATOM_DATA *orig_at_data, int iatom);
