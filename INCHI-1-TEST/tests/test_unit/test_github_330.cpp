@@ -157,10 +157,11 @@ TEST(test_github_330, maps_without_counts_use_the_input_atom_count)
     EXPECT_EQ(2, V3000MapLength(2, 0, 0, true));
 }
 
-TEST(test_github_330, rejects_map_counts_inconsistent_with_input)
+TEST(test_github_330, drops_maps_with_counts_inconsistent_with_input)
 {
     int index = 1;
     inchi_Input_V3000 v3000{};
+    v3000.atom_index_orig = &index;
     v3000.atom_index_fin = &index;
     v3000.n_star_atoms = 1;
     inchi_Atom atom{};
@@ -172,6 +173,15 @@ TEST(test_github_330, rejects_map_counts_inconsistent_with_input)
     input.v3000 = &v3000;
     inchi_Output output{};
     int result = GetINCHIEx(&input, &output);
-    EXPECT_TRUE(result == inchi_Ret_ERROR || result == inchi_Ret_FATAL) << result;
+    EXPECT_EQ(result, inchi_Ret_OKAY) << (output.szMessage ? output.szMessage : "");
+    EXPECT_STREQ(output.szInChI, "InChI=1S/CH4/h1H4");
     FreeINCHI(&output);
+
+    OAD_V3000 copy{};
+    int length = V3000MapLength(input.num_atoms, v3000.n_non_star_atoms, v3000.n_star_atoms, true);
+    ASSERT_EQ(length, 0);
+    ASSERT_TRUE(CopyV3000Map(&copy.atom_index_orig, v3000.atom_index_orig, length));
+    ASSERT_TRUE(CopyV3000Map(&copy.atom_index_fin, v3000.atom_index_fin, length));
+    EXPECT_EQ(copy.atom_index_orig, nullptr);
+    EXPECT_EQ(copy.atom_index_fin, nullptr);
 }

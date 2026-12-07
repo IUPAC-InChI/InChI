@@ -2518,7 +2518,7 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         molecule->v3000->n_haptic_bonds = v3000->n_haptic_bonds;
         molecule->v3000->n_non_haptic_bonds = v3000->n_non_haptic_bonds;
         molecule->v3000->n_sgroups = v3000->n_sgroups;
-        molecule->v3000->n_non_star_atoms = n_orig_at - v3000->n_star_atoms;
+        molecule->v3000->n_non_star_atoms = n_orig_at ? n_orig_at - v3000->n_star_atoms : v3000->n_non_star_atoms;
         molecule->v3000->n_star_atoms = v3000->n_star_atoms;
         molecule->v3000->n_steabs = v3000->n_steabs;
         molecule->v3000->n_sterac = v3000->n_sterac;
@@ -2526,25 +2526,11 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         molecule->v3000->n_3d_constraints = v3000->n_3d_constraints;
 
         /* Atom index maps cover the original V3000 atom list, including star atoms (GH #330) */
-        if (v3000->atom_index_orig && n_orig_at > 0)
+        if (!CopyV3000Map( &molecule->v3000->atom_index_orig, v3000->atom_index_orig, n_orig_at ) ||
+            !CopyV3000Map( &molecule->v3000->atom_index_fin, v3000->atom_index_fin, n_orig_at ))
         {
-            molecule->v3000->atom_index_orig = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
-            if (NULL == molecule->v3000->atom_index_orig)
-            {
-                STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
-                return IXA_EXT_V3000_INVALID;
-            }
-            memcpy( molecule->v3000->atom_index_orig, v3000->atom_index_orig, n_orig_at * sizeof( int ) );
-        }
-        if (v3000->atom_index_fin && n_orig_at > 0)
-        {
-            molecule->v3000->atom_index_fin = (int *) inchi_calloc( n_orig_at, sizeof( int ) );
-            if (NULL == molecule->v3000->atom_index_fin)
-            {
-                STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
-                return IXA_EXT_V3000_INVALID;
-            }
-            memcpy( molecule->v3000->atom_index_fin, v3000->atom_index_fin, n_orig_at * sizeof( int ) );
+            STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
+            return IXA_EXT_V3000_INVALID;
         }
         if (v3000->n_haptic_bonds && v3000->lists_haptic_bonds)
         {
