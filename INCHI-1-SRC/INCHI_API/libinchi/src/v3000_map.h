@@ -1,4 +1,9 @@
-#ifndef INCHI_V3000_MAP_H
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2024 IUPAC and InChI Trust
+ */
+
+ #ifndef INCHI_V3000_MAP_H
 #define INCHI_V3000_MAP_H
 
 #include <limits.h>
@@ -7,7 +12,7 @@
 #include "../../../INCHI_BASE/src/mode.h"
 
 /* Return the copy length, zero to omit mismatched maps, or -1 for invalid counts. */
-static int V3000MapLength(int nat, int non_star, int star, int has_maps)
+static inline int V3000MapLength(int nat, int non_star, int star, int has_maps)
 {
     if (has_maps && non_star == 0 && star == 0)
     {
@@ -25,7 +30,7 @@ static int V3000MapLength(int nat, int non_star, int star, int has_maps)
     return non_star + star;
 }
 
-static int CopyV3000Map(int **dest, const int *src, int length)
+static inline int CopyV3000Map(int **dest, const int *src, int length)
 {
     *dest = NULL;
     if (src && length > 0)
