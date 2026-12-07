@@ -318,8 +318,8 @@ typedef struct OAD_AtProps
  *
  * @param n_non_star_atoms   Number of non-star atoms
  * @param n_star_atoms       Number of star atoms
- * @param atom_index_orig    index as supplied for atoms
- * @param atom_index_fin     = index or -1 for star atom
+ * @param atom_index_orig    index as supplied for atoms; n_non_star_atoms + n_star_atoms entries
+ * @param atom_index_fin     = index or -1 for star atom; n_non_star_atoms + n_star_atoms entries
  * @param n_sgroups         currently, we do not use this.
  * @param n_3d_constraints   currently, we do not use this.
  * @param n_collections     number of collections

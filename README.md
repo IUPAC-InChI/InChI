@@ -2,6 +2,7 @@
 [![build](https://github.com/IUPAC-InChI/InChI/actions/workflows/ci.yml/badge.svg)](https://github.com/IUPAC-InChI/InChI/actions/workflows/ci.yml)
 [![GitHub contributors](https://img.shields.io/github/contributors/IUPAC-InChI/InChI.svg)](https://GitHub.com/IUPAC-InChI/InChI/graphs/contributors/)
 [![GitHub release](https://img.shields.io/github/release/IUPAC-InChI/InChI.svg)](https://github.com/IUPAC-InChI/InChI/releases/)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24781343.svg)](https://doi.org/10.5281/zenodo.24781343)
 [![Changelog](https://img.shields.io/badge/Changelog-2ea44f)](https://github.com/IUPAC-InChI/InChI/blob/dev/INCHI-1-DOC/CHANGELOG.md)
 [![Software Article - JChemInf](https://img.shields.io/badge/Software_Article-JChemInf-blue)](https://doi.org/10.1186/s13321-021-00517-z)
 [![Good reads](https://img.shields.io/badge/Goodreads-372213?style=flat&logo=goodreads&logoColor=white)](https://www.inchi-trust.org/inchi-overview-papers-presentations/?wpv_aux_current_post_id=4309&wpv_aux_parent_post_id=4309&wpv_view_count=4473)
@@ -457,17 +458,3 @@ _32-bit_ `Microsoft Visual Studio C++ (MSVC) Win32` and `Microsoft LLVM/Clang` c
 - `InChI2InChI` Convert InChI string(s) into InChI string(s)        -- produces `Fatal Error(2)3` just like in `InChI v.1.06`
 
 Please refrain from using the above mentioned options as they might not function properly, or will not be recognized. Regular updates with regard to their functionality will be posted on this page.
-
-## Releasing a new software version
-
-The software version is defined in `INCHI-1-SRC/INCHI_BASE/src/inchi_version.h`.
-To change the version, edit `INCHI_SOFTWARE_VERSION` and, if required, `INCHI_SOVERSION`.
-Note that `INCHI_SOVERSION` is independent of `INCHI_SOFTWARE_VERSION`,
-since not every change of the latter requires a change of the former (`INCHI_SOVERSION` only changes when backward-compatibility is broken).
-Further note that `INCHI_SOFTWARE_VERSION` is not the same as the `INCHI_VERSION` from `INCHI-1-SRC/INCHI_BASE/src/mode.h`.
-The latter designates the version of the InChI _string_, whereas the former designates the version of the _software_ that generates the string.
-
-Once the version is defined, run the `.github/workflows/release.yml` workflow.
-The workflow builds and tests all artifacts, creates a release tag, and publishes the release under <https://github.com/IUPAC-InChI/InChI/releases>.
-By default the workflow performs a dry run, executing all steps other than publishing the release.
-For a live run, uncheck the "dry run" checkbox next to the manual trigger.
