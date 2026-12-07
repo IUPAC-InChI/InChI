@@ -360,6 +360,7 @@ def test_ghi_254_legacy_polymer_rejection(run_inchi_exe):
             "Syntax error (-2) in POLYMER_LAYER (36)",
             id="missing_closing_parenthesis",
         ),
+        # A nonexistent crossing bond is detected during component merging, not parsing.
         pytest.param(
             "/z101-1-13(14-11,15-12,16-12)",
             "Merge Components error; *Conversion failed*",
