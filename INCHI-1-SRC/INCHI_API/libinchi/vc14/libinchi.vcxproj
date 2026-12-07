@@ -337,6 +337,7 @@
     <ClInclude Include="..\src\inchi_dll_main.h" />
     <ClInclude Include="..\src\ixa\ixa_mol.h" />
     <ClInclude Include="..\src\ixa\ixa_status.h" />
+    <ClInclude Include="..\src\v3000_map.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>
