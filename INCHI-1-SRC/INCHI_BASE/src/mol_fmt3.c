@@ -1140,7 +1140,7 @@ int MolfileV3000ReadAtomsBlock(MOL_FMT_CTAB *ctab,
         {
             int index, aamap; /* not used actually, just read them */
             int len;
-            char symbol[6]; /* TODO: treat possibly long V3000 atom names */
+            char symbol[ATOM_EL_LEN + 1]; /* MolfileV3000ReadField may write up to ATOM_EL_LEN + 1 bytes */
             double fx = 0.0, fy = 0.0, fz = 0.0;
             symbol[0] = '\0'; /* djb-rwth: adding zero termination */
 
