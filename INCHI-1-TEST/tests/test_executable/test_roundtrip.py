@@ -220,6 +220,166 @@ def test_inchi2inchi_unknown_class_letter_gets_no_mi_marker(run_inchi_exe):
     assert "InChI=1N/H2O/h1H2" in result.output
 
 
+# GitHub issue #254: Round-trip reconstruction of multi-ended SRUs.
+@pytest.mark.parametrize(
+    "inchi, options",
+    [
+        pytest.param(
+            "InChI=1B/C3H6NOZz3/c6-5-2-1-4(8)3-7/h1-3H2"
+            "/z101-3-4(1-4,7-3,8-4);101-1-2,5(6-5,4-1)",
+            "-Polymers -NPZz",
+            id="mixed_sru",
+        ),
+        pytest.param(
+            "InChI=1B/C6H5O7Zz3/c7-3(11-14)1-6(10,5(9)13-16)2-4(8)12-15"
+            "/h10H,1-2H2/z101-1-13(14-11,15-12,16-13)",
+            "-Polymers -NPZz",
+            id="three_crossing_bonds",
+        ),
+        pytest.param(
+            "InChI=1B/C6H14.C3H6NOZz3/c1-3-5-6-4-2;6-5-2-1-4(8)3-7"
+            "/h3-6H2,1-2H3;1-3H2"
+            "/z101-9-10(7-10,13-9,14-10);101-7-8,11(12-11,10-7)",
+            "-Polymers -NPZz",
+            id="mixed_sru_component_offset",
+        ),
+        pytest.param(
+            "InChI=1N/C4H6NO3Zz3/c6-4(7)3(1-8-9)5(11)2-10"
+            "/h3H,1-2H2,(H,6,7)"
+            "/z101-2,5(3-5,10-2,11-5);101-1,3-4,6-8(9-8,5-3)"
+            "/f/h6H",
+            "-Polymers -NPZz -FixedH",
+            id="mixed_sru_fixed_h",
+        ),
+        pytest.param(
+            "InChI=1N/C4H10N2O.C2H4OZz2/c1-2-3(7)4(5)6;4-2-1-3-5"
+            "/h3,7H,2H2,1H3,(H3,5,6);1-2H2"
+            "/z101-2-3(1-2,4-3,7-3);101-8-10(12-10,11-9)"
+            "/f/h5H,6H2;",
+            "-Polymers -NPZz -FixedH",
+            id="multi_ended_fixed_h_second_polymer_component",
+        ),
+        pytest.param(
+            "InChI=1N/2C4H10N2O.C2H4OZz2/c2*1-2-3(7)4(5)6;4-2-1-3-5"
+            "/h2*3,7H,2H2,1H3,(H3,5,6);1-2H2"
+            "/z101-2-3(1-2,4-3,7-3);101-15-17(19-17,18-16)"
+            "/i5+1;5-1;"
+            "/f/h2*5H,6H2;/i6-1;5+1;/o(1,2)",
+            "-Polymers -NPZz -FixedH",
+            id="multi_ended_fixed_h_component_transposition",
+        ),
+        pytest.param(
+            "InChI=1B/C3H6NOZz3/c6-1-3(8)5-4-2-7/h3-4H,1-2H2"
+            "/z101-2,4(5-4,7-2);101-1,3,5,8(4-5,6-1)",
+            "-Polymers -NPZz",
+            id="two_ended_sru_with_mixed_caps",
+        ),
+        pytest.param(
+            "InChI=1B/C6H2Zz4/c7-3-1-4(8)6(10)2-5(3)9/h1-2H/z101-1-6(7-3,8-4,9-5,10-6)",
+            "-Polymers -NPZz",
+            id="four_ended_sru_internal_ring",
+        ),
+    ],
+)
+def test_ghi_254_polymer_roundtrip(inchi, options, run_inchi_exe):
+    # Reconstruct the structure and preserve its polymer SGroups.
+    reverse = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+
+    assert reverse.output.strip()
+    assert "M  END" in reverse.output
+    assert "Conversion failed" not in reverse.log
+    assert "Problems/mismatches" not in reverse.log
+    assert "Finished processing 1 structure: 0 errors" in reverse.log
+
+    # Regenerate the InChI from the reconstructed structure.
+    forward = run_inchi_exe(reverse.output, options)
+
+    assert "Finished processing 1 structure: 0 errors" in forward.log
+
+    inchi_roundtripped = parse_inchi_from_executable_output(forward.output)
+
+    assert inchi_roundtripped == inchi
+
+
+# GitHub issue #254: Multi-ended SRUs are not supported in legacy mode.
+def test_ghi_254_legacy_polymer_rejection(run_inchi_exe):
+    inchi = "InChI=1B/C6H5O7Zz3/c7-3(11-14)1-6(10,5(9)13-16)2-4(8)12-15/h10H,1-2H2/z101-1-13(14-11,15-12,16-13)"
+
+    # Reconstruct a valid SRU with three crossing bonds.
+    reverse = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+
+    assert "M  END" in reverse.output
+    assert "Problems/mismatches" not in reverse.log
+    assert "Finished processing 1 structure: 0 errors" in reverse.log
+
+    # Legacy polymer mode must reject the multi-ended SRU.
+    result = run_inchi_exe(reverse.output, "-Polymers105 -NPZz")
+
+    assert (
+        "Error 9003 (Unsupported number of crossing bonds in polymer unit)"
+        in result.log
+    )
+    assert "Finished processing 1 structure: 1 error" in result.log
+
+
+@pytest.mark.parametrize(
+    "polymer_layer, expected_error",
+    [
+        pytest.param(
+            "/z101-1-13(14-11,14-11,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
+            id="duplicate_cap",
+        ),
+        pytest.param(
+            "/z101-1-13(1-11,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
+            id="cap_inside_sru",
+        ),
+        pytest.param(
+            "/z101-1-13(14-15,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
+            id="end_outside_sru",
+        ),
+        pytest.param(
+            "/z101-1-13(17-11,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
+            id="cap_out_of_range",
+        ),
+        pytest.param(
+            "/z101-1-13(0-11,15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
+            id="zero_cap",
+        ),
+        pytest.param(
+            "/z101-1-13(14-11:15-12,16-13)",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
+            id="invalid_separator",
+        ),
+        pytest.param(
+            "/z101-1-13(14-11,15-12,16-13",
+            "Syntax error (-2) in POLYMER_LAYER (36)",
+            id="missing_closing_parenthesis",
+        ),
+        # A nonexistent crossing bond is detected during component merging, not parsing.
+        pytest.param(
+            "/z101-1-13(14-11,15-12,16-12)",
+            "Merge Components error; *Conversion failed*",
+            id="nonexistent_crossing_bond",
+        ),
+    ],
+)
+def test_ghi_254_invalid_polymer_layer(polymer_layer, expected_error, run_inchi_exe):
+    inchi = (
+        "InChI=1B/C6H5O7Zz3/c7-3(11-14)1-6(10,5(9)13-16)2-4(8)12-15/h10H,1-2H2"
+        + polymer_layer
+    )
+
+    result = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+    assert not result.output.strip(), result.output
+    assert "Finished processing" in result.log, result.log
+    assert expected_error in result.log, result.log
+
+
 def test_inchi2inchi_enhanced_stereo_keeps_stereo(run_inchi_exe):
     """-InChI2InChI has no input structure; the /s printer must not need one."""
     inchi = "InChI=1S/C4H9Br/c1-3-4(2)5/h4H,3H2,1-2H3/t4-/m0/s1"

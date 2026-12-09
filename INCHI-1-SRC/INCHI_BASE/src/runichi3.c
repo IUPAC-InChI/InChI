@@ -107,319 +107,136 @@ int OrigAtData_bCheckUnusualValences(ORIG_ATOM_DATA* orig_at_data,
 }
 
 
+/* Each V3000 row ends with a variable-length array. Its length is stored
+ * in the last element of the fixed-size header. */
+static int CopyV3000Lists(int*** dest, int** src, int count, int header_size)
+{
+    int i;
+    if ( !src || !count )
+        return 0;
+    *dest = (int**)inchi_calloc(count, sizeof(int*));
+    if ( !*dest )
+        return -1;
+    for ( i = 0; i < count; i++ )
+    {
+        size_t length = (size_t)header_size + src[i][header_size - 1];
+        (*dest)[i] = (int*)inchi_calloc(length, sizeof(int));
+        if ( !(*dest)[i] )
+            return -1;
+        memcpy((*dest)[i], src[i], length * sizeof(int));
+    }
+    return 0;
+}
+
 /****************************************************************************
-  Make a copy of ORIG_ATOM_DATA
+  Make a copy of ORIG_ATOM_DATA. Leave the destination unchanged on failure.
 ****************************************************************************/
 int OrigAtData_Duplicate(ORIG_ATOM_DATA* new_orig_atom,
     ORIG_ATOM_DATA* orig_atom)
 {
-    inp_ATOM* at = NULL;
-    AT_NUMB* nCurAtLen = NULL;
-    AT_NUMB* nOldCompNumber = NULL;
-    int k, m, nn;
+    ORIG_ATOM_DATA copy = *orig_atom;
+    int k;
     int orig_nat = orig_atom->num_inp_atoms;
+    int v3000_nat;
 
-    int ret = -1; /* fail; 0 - OK */
+    copy.szCoord = NULL;
+    copy.polymer = NULL;
+    copy.v3000 = NULL;
+    copy.nEquLabels = NULL;
+    copy.nSortedOrder = NULL;
+    copy.nNumEquSets = 0;
+    memset(copy.bSavedInINCHI_LIB, 0, sizeof(copy.bSavedInINCHI_LIB));
+    memset(copy.bPreprocessed, 0, sizeof(copy.bPreprocessed));
 
-    if ( new_orig_atom->at &&
-        new_orig_atom->num_inp_atoms >= orig_nat )
+    copy.at = (inp_ATOM*)inchi_calloc((long long)orig_nat + 1, sizeof(*copy.at));
+    copy.nCurAtLen = (AT_NUMB*)inchi_calloc((long long)copy.num_components + 1, sizeof(*copy.nCurAtLen));
+    copy.nOldCompNumber = (AT_NUMB*)inchi_calloc((long long)copy.num_components + 1, sizeof(*copy.nOldCompNumber));
+    if ( !copy.at || !copy.nCurAtLen || !copy.nOldCompNumber )
+        goto failed;
+    if ( orig_atom->at )
+        memcpy(copy.at, orig_atom->at, orig_nat * sizeof(*copy.at));
+    if ( orig_atom->nCurAtLen )
+        memcpy(copy.nCurAtLen, orig_atom->nCurAtLen, copy.num_components * sizeof(*copy.nCurAtLen));
+    if ( orig_atom->nOldCompNumber )
+        memcpy(copy.nOldCompNumber, orig_atom->nOldCompNumber, copy.num_components * sizeof(*copy.nOldCompNumber));
+    if ( orig_atom->szCoord )
     {
-        at = new_orig_atom->at;
-    }
-    else
-    {
-        at = (inp_ATOM*)inchi_calloc((long long)orig_nat + 1, sizeof(at[0])); /* djb-rwth: cast operator added */
-        if ( !at )
-        {
-            goto exit_function;
-        }
-    }
-
-    if ( new_orig_atom->nOldCompNumber &&
-        new_orig_atom->num_components >= orig_atom->num_components )
-    {
-        nCurAtLen = new_orig_atom->nCurAtLen;
-    }
-    else
-    {
-        nCurAtLen = (AT_NUMB*)inchi_calloc((long long)orig_atom->num_components + 1, sizeof(nCurAtLen[0])); /* djb-rwth: cast operator added */
-        if ( !nCurAtLen )
-        {
-            goto exit_function;
-        }
-    }
-
-    if ( new_orig_atom->nCurAtLen &&
-        new_orig_atom->num_components >= orig_atom->num_components )
-    {
-        nOldCompNumber = new_orig_atom->nOldCompNumber;
-    }
-    else
-    {
-        nOldCompNumber = (AT_NUMB*)inchi_calloc((long long)orig_atom->num_components + 1,
-            sizeof(nOldCompNumber[0])); /* djb-rwth: cast operator added */
-        if ( !nOldCompNumber )
-        {
-            goto exit_function;
-        }
+        copy.szCoord = (MOL_COORD*)inchi_calloc(orig_nat, sizeof(*copy.szCoord));
+        if ( !copy.szCoord )
+            goto failed;
+        memcpy(copy.szCoord, orig_atom->szCoord, orig_nat * sizeof(*copy.szCoord));
     }
 
-    if ( at && nCurAtLen && nOldCompNumber )
+    if ( orig_atom->polymer )
     {
-        /* Copy */
-        if ( orig_atom->at )
+        const OAD_Polymer* src = orig_atom->polymer;
+        OAD_Polymer* p = copy.polymer = (OAD_Polymer*)inchi_calloc(1, sizeof(*p));
+        if ( !p )
+            goto failed;
+        *p = *src;
+        p->units = NULL;
+        p->pzz = NULL;
+        if ( p->n > 0 )
         {
-            memcpy(at, orig_atom->at,
-                orig_nat * sizeof(new_orig_atom->at[0]));
+            p->units = (OAD_PolymerUnit**)inchi_calloc(p->n, sizeof(*p->units));
+            if ( !p->units )
+                goto failed;
+            for ( k = 0; k < p->n; k++ )
+            {
+                p->units[k] = OAD_PolymerUnit_CreateCopy(src->units[k]);
+                if ( !p->units[k] )
+                    goto failed;
+            }
         }
-        if ( orig_atom->nCurAtLen )
+        if ( p->n_pzz > 0 )
         {
-            memcpy(nCurAtLen, orig_atom->nCurAtLen,
-                orig_atom->num_components * sizeof(nCurAtLen[0]));
+            p->pzz = (int*)inchi_calloc(p->n_pzz, sizeof(*p->pzz));
+            if ( !p->pzz )
+                goto failed;
+            memcpy(p->pzz, src->pzz, p->n_pzz * sizeof(*p->pzz));
         }
-        if ( orig_atom->nOldCompNumber )
-        {
-            memcpy(nOldCompNumber, orig_atom->nOldCompNumber,
-                orig_atom->num_components * sizeof(nOldCompNumber[0]));
-        }
-
-        /* Deallocate */
-        if ( new_orig_atom->at && new_orig_atom->at != at )
-        {
-            inchi_free(new_orig_atom->at);
-        }
-        if ( new_orig_atom->nCurAtLen && new_orig_atom->nCurAtLen != nCurAtLen )
-        {
-            inchi_free(new_orig_atom->nCurAtLen);
-        }
-        if ( new_orig_atom->nOldCompNumber &&
-            new_orig_atom->nOldCompNumber != nOldCompNumber )
-        {
-            inchi_free(new_orig_atom->nOldCompNumber);
-        }
-
-        *new_orig_atom = *orig_atom;
-        new_orig_atom->at = at;
-        new_orig_atom->nCurAtLen = nCurAtLen;
-        new_orig_atom->nOldCompNumber = nOldCompNumber;
-
-        /* Data that are not to be copied */
-        new_orig_atom->nNumEquSets = 0;
-        memset(new_orig_atom->bSavedInINCHI_LIB, 0, sizeof(new_orig_atom->bSavedInINCHI_LIB)); /* djb-rwth: memset_s C11/Annex K variant? */
-        memset(new_orig_atom->bPreprocessed, 0, sizeof(new_orig_atom->bPreprocessed)); /* djb-rwth: memset_s C11/Annex K variant? */
-
-
-
-        new_orig_atom->szCoord = NULL;
-        if ( orig_atom->szCoord )
-        {
-            new_orig_atom->szCoord = (MOL_COORD*)inchi_calloc(orig_nat, sizeof(new_orig_atom->szCoord[0]));
-            if ( !new_orig_atom->szCoord )
-            {
-                goto exit_function;
-            }
-            memcpy(new_orig_atom->szCoord, orig_atom->szCoord, orig_nat * sizeof(new_orig_atom->szCoord[0]));
-        }
-
-
-        /* Arrays that are not to be copied */
-
-        new_orig_atom->nEquLabels = NULL;
-        new_orig_atom->nSortedOrder = NULL;
-
-        new_orig_atom->polymer = NULL;
-        if ( orig_atom->polymer )
-        {
-            /* Polymer stuff -- deep copy */
-            OAD_Polymer* oldp = orig_atom->polymer;
-            OAD_Polymer* newp = NULL;
-
-            newp = (OAD_Polymer*)inchi_calloc(1, sizeof(OAD_Polymer));
-            if ( !newp )
-            {
-                inchi_free(newp); /* djb-rwth: avoiding memory leak */
-                goto exit_function;
-            }
-            memcpy(newp, orig_atom->polymer, sizeof(OAD_Polymer));
-            newp->units = (OAD_PolymerUnit**)inchi_calloc(newp->n, sizeof(OAD_PolymerUnit*)); /* djb-rwth: inchi_calloc must return OAD_PolymerUnit** */
-            if ( !newp->units )
-            {
-                inchi_free(newp); /* djb-rwth: avoiding memory leak */
-                goto exit_function;
-            }
-            for ( k = 0; k < orig_atom->polymer->n; k++ )
-            {
-                newp->units[k] = OAD_PolymerUnit_CreateCopy(orig_atom->polymer->units[k]);
-            }
-            if ( oldp->n_pzz > 0 )
-            {
-                newp->n_pzz = oldp->n_pzz;
-                newp->pzz = (int*)inchi_calloc(newp->n_pzz, sizeof(int));
-                if ( !newp->pzz )
-                {
-                    inchi_free(newp->units); /* djb-rwth: fixing coverity ID #499546 */
-                    inchi_free(newp); /* djb-rwth: avoiding memory leak */
-                    goto exit_function;
-                }
-                memcpy(newp->pzz, oldp->pzz, newp->n_pzz * sizeof(oldp->pzz[0]));
-            }
-            new_orig_atom->polymer = newp;
-        }
-
-        new_orig_atom->v3000 = NULL;
-        if ( orig_atom->v3000 )
-        {
-            /* V3000 features -- deep copy */
-            OAD_V3000* new_v3000 = NULL;
-            new_v3000 = (OAD_V3000*)inchi_calloc(1, sizeof(OAD_V3000));
-            if ( !new_v3000 )
-            {
-                inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                goto exit_function;
-            }
-            memcpy(new_v3000, orig_atom->v3000, sizeof(OAD_V3000));
-            if ( orig_atom->v3000->atom_index_orig )
-            {
-                new_v3000->atom_index_orig = (int*)inchi_calloc(orig_nat, sizeof(int));
-                /* if ( NULL==new_v3000->atom_index_orig ) {TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; } */
-                if ( !new_v3000->atom_index_orig )
-                {
-                    inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                    goto exit_function;
-                }
-                memcpy(new_v3000->atom_index_orig, orig_atom->v3000->atom_index_orig, orig_nat * sizeof(int));
-            }
-            if ( orig_atom->v3000->atom_index_fin )
-            {
-                new_v3000->atom_index_fin = (int*)inchi_calloc(orig_nat, sizeof(int));
-                /* if ( NULL==new_v3000->atom_index_fin ) {TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; } */
-                if ( !new_v3000->atom_index_fin )
-                {
-                    inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                    goto exit_function;
-                }
-                memcpy(new_v3000->atom_index_fin, orig_atom->v3000->atom_index_fin, orig_nat * sizeof(int));
-            }
-            if ( orig_atom->v3000->n_haptic_bonds && orig_atom->v3000->lists_haptic_bonds )
-            {
-                new_v3000->lists_haptic_bonds = (int**)inchi_calloc(orig_atom->v3000->n_haptic_bonds, sizeof(int*));
-                /* if ( NULL==new_v3000->lists_haptic_bonds ) { TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; }*/
-                for ( m = 0; m < orig_atom->v3000->n_haptic_bonds; m++ )
-                {
-                    int* lst = NULL;
-                    int* old_lst = orig_atom->v3000->lists_haptic_bonds[m];
-                    nn = old_lst[2] + 3;
-                    lst = new_v3000->lists_haptic_bonds[m] = (int*)inchi_calloc(nn, sizeof(int));
-                    if ( !lst )
-                    {
-                        inchi_free(new_v3000->lists_haptic_bonds); /* djb-rwth: fixing coverity ID #499504 */
-                        inchi_free(new_v3000->atom_index_orig); /* djb-rwth: fixing coverity ID #499540 */
-                        inchi_free(new_v3000->atom_index_fin); /* djb-rwth: fixing coverity ID #499613 */
-                        inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                        goto exit_function;
-                    }
-                    memcpy(lst, old_lst, nn * sizeof(int));
-                }
-            }
-            if ( orig_atom->v3000->n_steabs && orig_atom->v3000->lists_steabs )
-            {
-                new_v3000->lists_steabs = (int**)inchi_calloc(orig_atom->v3000->n_steabs, sizeof(int*));
-                /* if ( NULL==new_v3000->lists_steabs ) { TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; }*/
-                for ( m = 0; m < orig_atom->v3000->n_steabs; m++ )
-                {
-                    int* lst = NULL;
-                    int* old_lst = orig_atom->v3000->lists_steabs[m];
-                    nn = old_lst[1] + 2;
-                    lst = new_v3000->lists_steabs[m] = (int*)inchi_calloc(nn, sizeof(int));
-                    if ( !lst )
-                    {
-                        inchi_free(new_v3000->lists_haptic_bonds); /* djb-rwth: fixing coverity ID #499504 */
-                        inchi_free(new_v3000->lists_steabs); /* djb-rwth: fixing coverity ID #499543 */
-                        inchi_free(new_v3000->atom_index_orig); /* djb-rwth: fixing coverity ID #499540 */
-                        inchi_free(new_v3000->atom_index_fin); /* djb-rwth: fixing coverity ID #499613 */
-                        inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                        goto exit_function;
-                    }
-                    memcpy(lst, old_lst, nn * sizeof(int));
-                }
-            }
-            if ( orig_atom->v3000->n_sterel && orig_atom->v3000->lists_sterel )
-            {
-                new_v3000->lists_sterel = (int**)inchi_calloc(orig_atom->v3000->n_sterel, sizeof(int*));
-                if ( !new_v3000 )
-                {
-                    inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                    goto exit_function;
-                }
-                /* if ( NULL==new_v3000->lists_sterel ) { TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; }*/
-                for ( m = 0; m < orig_atom->v3000->n_sterel; m++ )
-                {
-                    int* lst = NULL;
-                    int* old_lst = orig_atom->v3000->lists_sterel[m];
-                    nn = old_lst[1] + 2;
-                    if ( new_v3000->lists_sterel ) /* djb-rwth: fixing a NULL pointer dereference */
-                        lst = new_v3000->lists_sterel[m] = (int*)inchi_calloc(nn, sizeof(int));
-                    if ( !lst )
-                    {
-                        inchi_free(new_v3000->lists_haptic_bonds); /* djb-rwth: fixing coverity ID #499504 */
-                        inchi_free(new_v3000->lists_steabs); /* djb-rwth: fixing coverity ID #499543 */
-                        inchi_free(new_v3000->lists_sterel); /* djb-rwth: fixing coverity ID #499504 */
-                        inchi_free(new_v3000->atom_index_orig); /* djb-rwth: fixing coverity ID #499540 */
-                        inchi_free(new_v3000->atom_index_fin); /* djb-rwth: fixing coverity ID #499613 */
-                        inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                        goto exit_function;
-                    }
-                    memcpy(lst, old_lst, nn * sizeof(int));
-                }
-            }
-            if ( orig_atom->v3000->n_sterac && orig_atom->v3000->lists_sterac )
-            {
-                new_v3000->lists_sterac = (int**)inchi_calloc(orig_atom->v3000->n_sterac, sizeof(int*));
-                /* if ( NULL==new_v3000->lists_sterac ) { TREAT_ERR( err, 9001, "Out of RAM"); goto exit_function; }*/
-                if ( new_v3000->lists_sterac ) /* djb-rwth: fixing a NULL pointer dereference */
-                {
-                    for ( m = 0; m < orig_atom->v3000->n_sterac; m++ )
-                    {
-                        int* lst = NULL;
-                        int* old_lst = orig_atom->v3000->lists_sterac[m];
-                        nn = old_lst[1] + 2;
-                        lst = new_v3000->lists_sterac[m] = (int*)inchi_calloc(nn, sizeof(int));
-                        if ( !lst )
-                        {
-                            inchi_free(new_v3000->lists_haptic_bonds); /* djb-rwth: fixing coverity ID #499504 */
-                            inchi_free(new_v3000->lists_steabs); /* djb-rwth: fixing coverity ID #499543 */
-                            inchi_free(new_v3000->lists_sterel); /* djb-rwth: fixing coverity ID #499504 */
-                            inchi_free(new_v3000->lists_sterac); /* djb-rwth: fixing coverity ID #499575 */
-                            inchi_free(new_v3000->atom_index_orig); /* djb-rwth: fixing coverity ID #499540 */
-                            inchi_free(new_v3000->atom_index_fin); /* djb-rwth: fixing coverity ID #499613 */
-                            inchi_free(new_v3000); /* djb-rwth: avoiding memory leak */
-                            goto exit_function;
-                        }
-                        memcpy(lst, old_lst, nn * sizeof(int));
-                    }
-                }
-            }
-
-            new_orig_atom->v3000 = new_v3000;
-        }
-
-        /* Success */
-        ret = 0;
     }
 
-exit_function:
-
-    if ( ret != 0 )
+    if ( orig_atom->v3000 )
     {
-        if ( at && new_orig_atom->at != at )
-            inchi_free(at);
-        if ( nCurAtLen && new_orig_atom->nCurAtLen != nCurAtLen )
-            inchi_free(nCurAtLen);
-        if ( nOldCompNumber && new_orig_atom->nOldCompNumber != nOldCompNumber )
-            inchi_free(nOldCompNumber);
+        const OAD_V3000* src = orig_atom->v3000;
+        OAD_V3000* v = copy.v3000 = (OAD_V3000*)inchi_calloc(1, sizeof(*v));
+        if ( !v )
+            goto failed;
+        *v = *src;
+        v->atom_index_orig = v->atom_index_fin = NULL;
+        v->lists_haptic_bonds = v->lists_steabs = v->lists_sterel = v->lists_sterac = NULL;
+
+        /* Index maps include ignored star atoms (GH #330). */
+        v3000_nat = src->n_non_star_atoms + src->n_star_atoms;
+        if ( src->atom_index_orig && v3000_nat > 0 )
+        {
+            v->atom_index_orig = (int*)inchi_calloc(v3000_nat, sizeof(int));
+            if ( !v->atom_index_orig )
+                goto failed;
+            memcpy(v->atom_index_orig, src->atom_index_orig, v3000_nat * sizeof(int));
+        }
+        if ( src->atom_index_fin && v3000_nat > 0 )
+        {
+            v->atom_index_fin = (int*)inchi_calloc(v3000_nat, sizeof(int));
+            if ( !v->atom_index_fin )
+                goto failed;
+            memcpy(v->atom_index_fin, src->atom_index_fin, v3000_nat * sizeof(int));
+        }
+        if ( CopyV3000Lists(&v->lists_haptic_bonds, src->lists_haptic_bonds, v->n_haptic_bonds, 3) ||
+             CopyV3000Lists(&v->lists_steabs, src->lists_steabs, v->n_steabs, 2) ||
+             CopyV3000Lists(&v->lists_sterel, src->lists_sterel, v->n_sterel, 2) ||
+             CopyV3000Lists(&v->lists_sterac, src->lists_sterac, v->n_sterac, 2) )
+            goto failed;
     }
 
-    return ret;
+    FreeOrigAtData(new_orig_atom);
+    *new_orig_atom = copy;
+    return 0;
+
+failed:
+    FreeOrigAtData(&copy);
+    return -1;
 }
 
 
@@ -1458,9 +1275,7 @@ int  OAD_PolymerUnit_OrderBondAtomsAndBondsThemselves(OAD_PolymerUnit* u,
         }
     }
 
-    /* Sort bond themselves
-        for now, consider only the simplest cases of 2 bonds
-    */
+    /* Sort crossing bonds after normalizing their endpoint orientation. */
     if ( u->nb == 2 )            /* two bonds in SBL */
     {
         int b1a1 = u->blist[0];
@@ -1474,6 +1289,31 @@ int  OAD_PolymerUnit_OrderBondAtomsAndBondsThemselves(OAD_PolymerUnit* u,
             u->blist[2] = b1a1; u->blist[3] = b1a2;
         }
     }
+
+    else if (u->nb > 2)
+    {
+        int i, j;
+        int cap, end;
+
+        /* Sort multi-ended SRU crossing bonds by canonical atom numbers. */
+        for (i = 1; i < u->nb; i++)
+        {
+            cap = u->blist[2 * i];
+            end = u->blist[2 * i + 1];
+            j = i - 1;
+
+            while (j >= 0 && (u->blist[2 * j] > cap || (u->blist[2 * j] == cap && u->blist[2 * j + 1] > end)))
+            {
+                u->blist[2 * (j + 1)] = u->blist[2 * j];
+                u->blist[2 * (j + 1) + 1] = u->blist[2 * j + 1];
+                j--;
+            }
+
+            u->blist[2 * (j + 1)] = cap;
+            u->blist[2 * (j + 1) + 1] = end;
+        }
+    }
+
 
     /* for single or no bonds, do nothing
     else
@@ -1540,12 +1380,14 @@ int OAD_ValidatePolymerAndPseudoElementData(ORIG_ATOM_DATA* orig_at_data,
     {
         /* Check if unit data makes sense */
         u = pd->units[i];
-        if ( u->nb != 0 && u->nb != 2)
+
+        /* Multi-ended SRUs are supported only in modern polymer mode. */
+        if (u->nb < 0 || u->nb == 1 || (u->nb > 2 && (treat_polymers != POLYMERS_MODERN || u->type != POLYMER_STY_SRU)))
         {
-            TREAT_ERR(err, 9003, "Number of crossing bonds in polymer unit is not 0 or 2");
+            TREAT_ERR(err, 9003, "Unsupported number of crossing bonds in polymer unit");
             goto exit_function;
         }
-        if ( u->na < 1 )
+        if ( u->na < 1 || !u->alist  )
         {
             TREAT_ERR(err, 9004, "Empty polymer unit");
             goto exit_function;
@@ -1849,9 +1691,9 @@ int OAD_ValidatePolymerAndPseudoElementData(ORIG_ATOM_DATA* orig_at_data,
                     u->conn = POLYMER_CONN_EU;
                 }
 
-                if ( u->cap1 && u->cap2 )
+                if ( u->nb == 2 && u->cap1 && u->cap2 )
                 {
-                    /* Set SRU closure type */
+                    /* Set SRU closure type for two-ended units only */
                     if ( u->na == 1 )
                     {
 #ifdef ALLOW_CLOSING_SRU_VIA_DIRADICAL
@@ -2146,15 +1988,86 @@ void OAD_PolymerUnit_FindEndsAndCaps(OAD_PolymerUnit* unit,
 {
     int i, j, i_inside = 0, j_inside = 0;
     int num_atoms = orig_at_data->num_inp_atoms;
+    int crossing_bond_index;
 
     *end1 = *end2 = *cap1 = *cap2 = 0;
     *cap1_is_star = *cap2_is_star = 0;
     *err = 0;
 
-    if ( !unit->blist || unit->nb < 1 )
+    /* Polymer units without crossing bonds require no cap identification. */
+    if (unit->nb == 0)
     {
         return;
     }
+
+    /* Validate the crossing-bond count and associated atom lists. */
+    if (unit->nb < 2 || unit->nb > orig_at_data->num_inp_bonds || !unit->blist || !unit->alist)
+    {
+        TREAT_ERR(*err, 9090, "Invalid polymer CRU crossing bond data");
+        return;
+    }
+
+    /* Validate all crossing bonds before accessing their endpoint atoms. */
+    for (crossing_bond_index = 0; crossing_bond_index < unit->nb; crossing_bond_index++)
+    {
+        int atom1 = unit->blist[2 * crossing_bond_index];
+        int atom2 = unit->blist[2 * crossing_bond_index + 1];
+        int atom1_in_unit, atom2_in_unit;
+        int cap, end_atom;
+        int neighbor_index, previous_bond_index;
+        const inp_ATOM* cap_atom;
+
+        /* Validate both atom numbers before accessing the atom array. */
+        if (atom1 < 1 || atom1 > num_atoms ||
+            atom2 < 1 || atom2 > num_atoms ||
+            atom1 == atom2)
+        {
+            TREAT_ERR(*err, 9090, "Invalid polymer CRU crossing bond");
+            return;
+        }
+
+        atom1_in_unit = (NULL != is_in_the_ilist(unit->alist, atom1, unit->na));
+        atom2_in_unit = (NULL != is_in_the_ilist(unit->alist, atom2, unit->na));
+
+        /* Exactly one endpoint must belong to the polymer unit. */
+        if (atom1_in_unit == atom2_in_unit)
+        {
+            TREAT_ERR(*err, 9032, "Invalid polymer CRU crossing bond endpoints");
+            return;
+        }
+
+        cap = atom1_in_unit ? atom2 : atom1;
+        end_atom = atom1_in_unit ? atom1 : atom2;
+
+        /* Verify that the crossing bond exists in the molecular structure. */
+        cap_atom = &orig_at_data->at[cap - 1];
+
+        for (neighbor_index = 0; neighbor_index < cap_atom->valence; neighbor_index++)
+        {
+            if (cap_atom->neighbor[neighbor_index] == end_atom - 1)
+            {
+                break;
+            }
+        }
+
+        if (neighbor_index == cap_atom->valence)
+        {
+            TREAT_ERR(*err, 9090, "Polymer CRU crossing bond does not exist");
+            return;
+        }
+
+        /* Ensure that each crossing bond has a distinct external cap. */
+        for (previous_bond_index = 0; previous_bond_index < crossing_bond_index; previous_bond_index++)
+        {
+            if (cap == unit->blist[2 * previous_bond_index] ||
+                cap == unit->blist[2 * previous_bond_index + 1])
+            {
+                TREAT_ERR(*err, 9090, "Invalid polymer CRU surrounding");
+                return;
+            }
+        }
+    }
+
     /* Left crossing bond */
     i = unit->blist[0];
     j = unit->blist[1];
@@ -2265,6 +2178,12 @@ void OAD_PolymerUnit_SetEndsAndCaps(OAD_PolymerUnit* unit,
     }
 
     /* The rest is applicable only to *---SRU---* case */
+
+    /* Cyclization is applicable only to two-ended polymer units. */
+    if (unit->nb != 2)
+    {
+        goto exit_function;
+    }
 
     /* Stars are separated by one atom - that's not error but do nothing */
     if ( unit->end_atom1 == unit->end_atom2 )
@@ -3434,7 +3353,7 @@ void OAD_Polymer_SetAtProps(OAD_Polymer* pd,
                 {
                     index = cano_nums[atnum] + 1;
                 }
-                if ( aprops[index].ring_num == i )
+                if ( at[k].el_number < err2_len && aprops[index].ring_num == i )
                 {
                     erank = erank_rule2[at[k].el_number];
                     if ( erank > max_erank )
@@ -4441,16 +4360,49 @@ void OAD_ValidateAndSortOutPseudoElementAtoms(ORIG_ATOM_DATA* orig_at_data,
         for ( i = 0; i < nsgroups; i++ )
         {
             u = pd->units[i];
-            if ( u )
+
+            if (u)
             {
-                if ( u->cap1_is_undef && u->cap2_is_undef )
+
+                if (u->nb > 2 && u->blist)
                 {
-                    /* valid pair: CRU is capped with two undefined-nature atoms, call them "Zz", finally */
-                    strcpy(orig_at_data->at[u->cap1 - 1].elname, "Zz");
-                    strcpy(orig_at_data->at[u->cap2 - 1].elname, "Zz");
-                    nzz += 2;
+                    int crossing_bond;
+
+                    /* Identify all undefined caps of multi-ended polymer units. */
+                    for (crossing_bond = 0; crossing_bond < u->nb; crossing_bond++)
+                    {
+                        int atom1 = u->blist[2 * crossing_bond];
+                        int atom2 = u->blist[2 * crossing_bond + 1];
+                        int atom1_in_unit = (NULL != is_in_the_ilist(u->alist, atom1, u->na));
+                        int cap;
+
+                        cap = atom1_in_unit ? atom2 : atom1;
+
+                        /* Count each polymer pseudoatom only once. */
+                        if (!strcmp(orig_at_data->at[cap - 1].elname, "Zy"))
+                        {
+                            strcpy(orig_at_data->at[cap - 1].elname, "Zz");
+                            nzz++;
+                        }
+                    }
+                }
+                else if (u->cap1_is_undef && u->cap2_is_undef)
+                {
+                    /* Count each polymer pseudoatom only once. */
+                    if (!strcmp(orig_at_data->at[u->cap1 - 1].elname, "Zy"))
+                    {
+                        strcpy(orig_at_data->at[u->cap1 - 1].elname, "Zz");
+                        nzz++;
+                    }
+
+                    if (!strcmp(orig_at_data->at[u->cap2 - 1].elname, "Zy"))
+                    {
+                        strcpy(orig_at_data->at[u->cap2 - 1].elname, "Zz");
+                        nzz++;
+                    }
                 }
             }
+
         }
         orig_at_data->polymer->n_pzz = nzz;
     }
