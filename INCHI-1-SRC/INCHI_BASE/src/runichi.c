@@ -2244,7 +2244,7 @@ int PreprocessPolymerCRUData(struct tagINCHI_CLOCK* ic,
                 if ( orig_inp_data->polymer->treat == POLYMERS_MODERN )
                 {
                     int n_done, n_todo = 0, n_poly_zz = 0; /* djb-rwth: ignoring LLVM warning: variable used */
-                    int i;
+                    int unit_index;
 
                     /*  First, get InChI and AuxInfo for the unedited original input
                     (actually, we are interested in AuxInfo for original structure;
@@ -2273,15 +2273,15 @@ int PreprocessPolymerCRUData(struct tagINCHI_CLOCK* ic,
                         goto exit_function;
                     }
 
-                    /* Skip CRU folding and frame-shift analysis for structures containing
-                     * COP units with crossing bonds, as legacy CRU processing does not
-                     * support this representation.
+                    /* Skip CRU folding and frame-shift analysis for the entire structure
+                     * when a multi-ended polymer unit or a COP unit with crossing bonds is present,
+                     * as legacy CRU editing does not support these representations.
                      */
-                    for (i = 0; i < orig_inp_data->polymer->n; i++)
+                    for (unit_index = 0; unit_index < orig_inp_data->polymer->n; unit_index++)
                     {
-                        OAD_PolymerUnit* unit = orig_inp_data->polymer->units[i];
+                        const OAD_PolymerUnit* u = orig_inp_data->polymer->units[unit_index];
 
-                        if (unit && unit->type == POLYMER_STY_COP && unit->nb > 0)
+                        if (u && (u->nb > 2 || (u->type == POLYMER_STY_COP && u->nb > 0)))
                         {
                             goto exit_function;
                         }

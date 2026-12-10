@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use InChI in your work, please cite the software. The project is funded by Volkswagen Stiftung (MolSyntax), NFDI4Chem (441958208), Dalia, and Beilstein-Institut"
+type: software
+title: "InChI - The IUPAC International Chemical Identifier"
+authors:
+  - family-names: Blanke
+    given-names: Gerd
+    affiliation: StructurePendium Technologies GmbH
+  - family-names: Herres-Pawlis
+    given-names: Sonja
+    affiliation: Rheinisch-Westfaelische Technische Hochschule Aachen, Institute of Inorganic Chemistry
+  - family-names: Patterson
+    given-names: Wendy
+    affiliation: Beilstein-Institut zur Foerderung der Chemischen Wissenschaften
+  - family-names: Baensch
+    given-names: Felix
+    affiliation: Beilstein-Institut zur Foerderung der Chemischen Wissenschaften
+  - family-names: Baljozovic
+    given-names: Djordje
+    affiliation: Rheinisch-Westfaelische Technische Hochschule Aachen, Institute of Inorganic Chemistry
+  - family-names: Brammer
+    given-names: Jan C.
+    affiliation: Rheinisch-Westfaelische Technische Hochschule Aachen, Institute of Inorganic Chemistry
+  - family-names: Khan
+    given-names: Nauman Ullah
+    affiliation: Rheinisch-Westfaelische Technische Hochschule Aachen, Institute of Inorganic Chemistry
+  - family-names: Mueller
+    given-names: Christoph
+    affiliation: Beilstein-Institut zur Foerderung der Chemischen Wissenschaften
+repository-code: "https://github.com/IUPAC-InChI/InChI"
+license: MIT
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24781343
