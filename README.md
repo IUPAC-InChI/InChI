@@ -385,8 +385,9 @@ Feedback and bug reports on these features are very welcome.
 
 ### `MolecularInorganics`
 
-Preprocessing for molecular inorganic and organometallic structures.
-The existing metal bond disconnection functionality and InChI salt-handling mechanism have been replaced by a rule-based approach based on the Pauling electronegativity rules.
+Prior to the introduction of this option the representation of molecular inorganic compounds, particularly coordination complexes, posed challenges for the InChI. The `MolecularInorganics` option addresses features of metal-containing compounds, including coordinative bonding, variable metal valences, highly connected metal centres, and a treatment of hydrogen atoms that is more appropriate to inorganic systems. Importantly, this option does not change the InChI for organic systems. The inclusion of this option is an important milestone in the development of a comprehensive, interoperable identification framework spanning organic and molecular inorganic chemistry. By enabling more reliable and chemically meaningful identifiers for coordination compounds and related molecular systems, it opens new opportunities for the FAIR representation, exchange, integration and automated processing of chemical information related to inorganic systems.
+
+Specifically, the existing metal bond disconnection functionality and InChI salt-handling mechanism have been replaced by a rule-based approach based on the Pauling electronegativity rules.
 The option preserves stereo-indicated metal bonds, linked-metal structures, and qualifying metal-containing chelate ring systems while applying exceptions for Group 1/2 and terminal metal atoms.
 The option identifies and disconnects single bonds between metal atoms and their directly bonded neighboring atoms according to the following rules.
 Single metal–neighbor bonds are disconnected according to the Pauling electronegativity rules.
