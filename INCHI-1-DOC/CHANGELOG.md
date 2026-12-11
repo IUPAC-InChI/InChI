@@ -5,6 +5,7 @@
 ### Features
 
 - GHI #254: Polymer SRUs with more than two crossing bonds are now supported when the `Polymers` option is enabled. All crossing bonds are represented in the `/z` layer, including support for reverse InChI-to-structure conversion with Fixed-H layers. Legacy CRU folding and frame-shift analysis are skipped for the entire structure when a multi-ended SRU is present. Consequently, different repeating-unit boundary placements of the same polymer may produce different InChIs. The extended `/z` layer syntax is not supported by older InChI versions and may cause failures during reverse conversion, including a reported segmentation fault in v1.07.5.
+- GHI #255: Connected copolymers containing directly bonded SRUs and an enclosing COP unit with two bracket-crossing bonds are now supported when the `Polymers` option is enabled. Crossing bonds shared between constituent SRUs and external COP crossing bonds are preserved in the `/z` layer, including support for reverse InChI-to-structure conversion with Fixed-H layers. COP units with crossing bonds remain unsupported in legacy polymer modes. Legacy CRU folding and frame-shift analysis are skipped for the entire structure when a COP unit with crossing bonds is present. Consequently, different repeating-unit boundary placements of the same polymer may produce different InChIs.
 
 ### Fixed
 
