@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <string>
 
 extern "C"
 {
@@ -572,9 +573,7 @@ M  END
  * GHI #255: Support connected copolymer SRUs sharing a crossing
  * bond within a COP unit containing external crossing bonds.
  */
-TEST(test_polymers, test_GHI_255_V2000)
-{
-    const char* molblock = R"(
+static const char GHI_255_V2000_MOLBLOCK[] = R"(
   ACCLDraw08102614342D
 
   9  8  0  0  0  0  0  0  0  0999 V2000
@@ -616,8 +615,186 @@ M  SDI   3  4   10.6024   -3.7560   10.6024   -5.3313
 M  END
 )";
 
+TEST(test_polymers, test_GHI_255_V2000)
+{
     const char* expected_inchi =
-        "InChI=1B/C5H10O2Zz2/c1-5(4-8)6-2-3-7-9/h5H,2-4H2,1H3/z101-2-3,7(9-7,6-2);101-1,4-6(2-6,8-4);331-1-7(9-7,8-4)";
+        "InChI=1B/C5H10O2Zz2/c1-5(4-8)6-2-3-7-9/h5H,2-4H2,1H3"
+        "/z101-2-3,7(9-7,6-2);101-1,4-6(2-6,8-4);331-1-7(9-7,8-4)";
 
+    /* Warning expected because the input contains undefined stereochemistry. */
+    ExpectedPolymersInChI(GHI_255_V2000_MOLBLOCK, expected_inchi, 1);
+}
+
+/*
+ * GHI #255: Allowing COP units with crossing bonds must not bypass
+ * existing crossing-bond and constituent-unit validation.
+ */
+TEST(test_polymers, test_GHI_255_InvalidCOP)
+{
+    const std::string original_sbl = "M  SBL   3  2   1   7\n";
+    const std::string original_sal = "M  SAL   3  7   3   2   4   5   6   7   9\n";
+
+    const struct
+    {
+        const char* name;
+        const char* sbl;
+        const char* sal;
+        const char* expected_error;
+    } cases[] =
+    {
+        {
+            "OneCrossingBond",
+            "M  SBL   3  1   1\n",
+            nullptr,
+            "Unsupported number of crossing bonds in polymer unit"
+        },
+        {
+            "ThreeCrossingBonds",
+            "M  SBL   3  3   1   7   4\n",
+            nullptr,
+            "Unsupported number of crossing bonds in polymer unit"
+        },
+        {
+            "InternalCrossingBond",
+            "M  SBL   3  2   2   7\n",
+            nullptr,
+            "Invalid polymer CRU crossing bond endpoints"
+        },
+        {
+            "DuplicateCrossingBond",
+            "M  SBL   3  2   1   1\n",
+            nullptr,
+            "Invalid polymer CRU surrounding"
+        },
+        {
+            "SingleConstituentSRU",
+            "M  SBL   3  2   1   4\n",
+            "M  SAL   3  4   3   2   4   9\n",
+            "Polymer COP unit contains a single SRU instead of multiple"
+        }
+    };
+
+    for (const auto& test_case : cases)
+    {
+        SCOPED_TRACE(test_case.name);
+
+        std::string molblock = GHI_255_V2000_MOLBLOCK;
+
+        auto pos = molblock.find(original_sbl);
+        ASSERT_NE(pos, std::string::npos);
+
+        molblock.replace(pos, original_sbl.size(), test_case.sbl);
+
+        if (test_case.sal)
+        {
+            pos = molblock.find(original_sal);
+            ASSERT_NE(pos, std::string::npos);
+
+            molblock.replace(pos, original_sal.size(), test_case.sal);
+        }
+
+        ExpectedPolymersError(molblock.c_str(), test_case.expected_error);
+    }
+}
+
+/*
+ * GHI #255: The V3000 representation of a connected copolymer
+ * must generate the same InChI as its V2000 representation.
+ */
+TEST(test_polymers, test_GHI_255_V3000)
+{
+    const char* molblock = R"(
+  ACCLDraw08102614342D
+
+  0  0  0     0  0            999 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 9 8 3 0 0
+M  V30 BEGIN ATOM
+M  V30 1 * 3.7188 -4.9375 0.0000 0
+M  V30 2 C 4.7419 -4.3468 0.0000 0
+M  V30 3 C 5.7651 -4.9375 0.0000 0 CFG=3
+M  V30 4 O 6.7883 -4.3468 0.0000 0
+M  V30 5 C 7.8114 -4.9375 0.0000 0
+M  V30 6 C 8.8346 -4.3468 0.0000 0
+M  V30 7 O 9.8578 -4.9375 0.0000 0
+M  V30 8 * 10.8809 -4.3468 0.0000 0
+M  V30 9 C 5.7651 -6.1190 0.0000 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 1 1 2
+M  V30 2 1 2 3
+M  V30 3 1 3 4
+M  V30 4 1 4 5
+M  V30 5 1 5 6
+M  V30 6 1 6 7
+M  V30 7 1 7 8
+M  V30 8 1 3 9
+M  V30 END BOND
+M  V30 BEGIN SGROUP
+M  V30 1 SRU 1 ATOMS=(4 3 2 4 9) XBONDS=(2 1 4) CONNECT=HT LABEL=m
+M  V30 2 SRU 2 ATOMS=(3 6 5 7) XBONDS=(2 4 7) CONNECT=HT LABEL=n
+M  V30 3 COP 3 ATOMS=(7 3 2 4 5 6 7 9) XBONDS=(2 1 7) -
+M  V30 CONNECT=HT SUBTYPE=BLO
+M  V30 END SGROUP
+M  V30 END CTAB
+M  END
+)";
+
+    const char* expected_inchi =
+        "InChI=1B/C5H10O2Zz2/c1-5(4-8)6-2-3-7-9/h5H,2-4H2,1H3"
+        "/z101-2-3,7(9-7,6-2);101-1,4-6(2-6,8-4);331-1-7(9-7,8-4)";
+
+    /* Warning expected because the input contains undefined stereochemistry. */
+    ExpectedPolymersInChI(molblock, expected_inchi, 1);
+}
+
+/*
+ * GHI #255: The InChI of a connected copolymer must be invariant
+ * under atom, bond and SGroup renumbering and reordering.
+ */
+TEST(test_polymers, test_GHI_255_PermutationInvariance)
+{
+    const char* molblock = R"(
+  GHI255 Permutation Invariance
+
+  0  0  0     0  0            999 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 9 8 3 0 0
+M  V30 BEGIN ATOM
+M  V30 1 C 5.7651 -6.1190 0.0000 0
+M  V30 2 * 10.8809 -4.3468 0.0000 0
+M  V30 3 O 9.8578 -4.9375 0.0000 0
+M  V30 4 C 8.8346 -4.3468 0.0000 0
+M  V30 5 C 7.8114 -4.9375 0.0000 0
+M  V30 6 O 6.7883 -4.3468 0.0000 0
+M  V30 7 C 5.7651 -4.9375 0.0000 0 CFG=3
+M  V30 8 C 4.7419 -4.3468 0.0000 0
+M  V30 9 * 3.7188 -4.9375 0.0000 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 1 7 1
+M  V30 2 1 3 2
+M  V30 3 1 4 3
+M  V30 4 1 5 4
+M  V30 5 1 6 5
+M  V30 6 1 7 6
+M  V30 7 1 8 7
+M  V30 8 1 9 8
+M  V30 END BOND
+M  V30 BEGIN SGROUP
+M  V30 1 COP 3 ATOMS=(7 1 3 4 5 6 7 8) XBONDS=(2 2 8) -
+M  V30 CONNECT=HT SUBTYPE=BLO
+M  V30 2 SRU 2 ATOMS=(3 3 4 5) XBONDS=(2 2 5) CONNECT=HT LABEL=n
+M  V30 3 SRU 1 ATOMS=(4 1 6 7 8) XBONDS=(2 5 8) CONNECT=HT LABEL=m
+M  V30 END SGROUP
+M  V30 END CTAB
+M  END
+)";
+
+    const char* expected_inchi =
+        "InChI=1B/C5H10O2Zz2/c1-5(4-8)6-2-3-7-9/h5H,2-4H2,1H3"
+        "/z101-2-3,7(9-7,6-2);101-1,4-6(2-6,8-4);331-1-7(9-7,8-4)";
+
+    /* Warning expected because the input contains undefined stereochemistry. */
     ExpectedPolymersInChI(molblock, expected_inchi, 1);
 }

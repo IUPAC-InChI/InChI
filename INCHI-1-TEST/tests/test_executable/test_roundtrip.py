@@ -380,6 +380,143 @@ def test_ghi_254_invalid_polymer_layer(polymer_layer, expected_error, run_inchi_
     assert expected_error in result.log, result.log
 
 
+# GitHub issue #255: Connected copolymers with shared SRU crossing bonds
+# and external COP crossing bonds.
+GHI_255_CONNECTED_COP_INCHI = (
+    "InChI=1B/C5H10O2Zz2/c1-5(4-8)6-2-3-7-9/h5H,2-4H2,1H3"
+    "/z101-2-3,7(9-7,6-2);101-1,4-6(2-6,8-4);331-1-7(9-7,8-4)"
+)
+
+
+@pytest.mark.parametrize(
+    "inchi, options",
+    [
+        pytest.param(
+            GHI_255_CONNECTED_COP_INCHI,
+            "-Polymers -NPZz",
+            id="undefined_caps",
+        ),
+        pytest.param(
+            "InChI=1B/C7H16O2/c1-4-7(2)9-6-5-8-3"
+            "/h7H,4-6H2,1-3H3"
+            "/z101-5-6,8(3-8,9-6);101-2,4,7,9(6-9,1-4);331-2,4-9(3-8,1-4)",
+            "-Polymers -NPZz",
+            id="defined_caps",
+        ),
+        pytest.param(
+            "InChI=1B/C6H13O2Zz/c1-6(5-9)8-4-3-7-2"
+            "/h6H,3-5H2,1-2H3"
+            "/z101-3-4,7(2-7,8-4);101-1,5-6,8(4-8,9-5);331-1,3-8(2-7,9-5)",
+            "-Polymers -NPZz",
+            id="mixed_caps",
+        ),
+        pytest.param(
+            "InChI=1B/C6H14N2.C5H10O2Zz2"
+            "/c1-2-3-4-5-6(7)8;1-5(4-8)6-2-3-7-9"
+            "/h2-5H2,1H3,(H3,7,8);5H,2-4H2,1H3"
+            "/z101-10-11,15(17-15,14-10);101-9,12-14(10-14,16-12);"
+            "331-9-15(17-15,16-12)",
+            "-Polymers -NPZz",
+            id="component_offset",
+        ),
+        pytest.param(
+            "InChI=1N/C6H14N2.C5H10O2Zz2"
+            "/c1-2-3-4-5-6(7)8;1-5(4-8)6-2-3-7-9"
+            "/h2-5H2,1H3,(H3,7,8);5H,2-4H2,1H3"
+            "/z101-10-11,15(17-15,14-10);101-9,12-14(10-14,16-12);"
+            "331-9-15(17-15,16-12)"
+            "/f/h7H,8H2;",
+            "-Polymers -NPZz -FixedH",
+            id="fixed_h_second_polymer_component",
+        ),
+    ],
+)
+def test_ghi_255_polymer_roundtrip(inchi, options, run_inchi_exe):
+    # Reconstruct the connected copolymer without AuxInfo.
+    reverse = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+
+    assert reverse.output.strip()
+    assert "M  END" in reverse.output
+    assert "Conversion failed" not in reverse.log
+    assert "Problems/mismatches" not in reverse.log
+    assert "Finished processing 1 structure: 0 errors" in reverse.log
+
+    # Regenerate the InChI and verify preservation of the polymer layer.
+    forward = run_inchi_exe(reverse.output, options)
+
+    assert "Finished processing 1 structure: 0 errors" in forward.log
+
+    inchi_roundtripped = parse_inchi_from_executable_output(forward.output)
+
+    assert inchi_roundtripped == inchi
+
+
+def test_ghi_255_legacy_polymer_rejection(run_inchi_exe):
+    inchi = GHI_255_CONNECTED_COP_INCHI
+
+    # Reconstruct a valid connected copolymer.
+    reverse = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+
+    assert "M  END" in reverse.output
+    assert "Conversion failed" not in reverse.log
+    assert "Problems/mismatches" not in reverse.log
+    assert "Finished processing 1 structure: 0 errors" in reverse.log
+
+    # COP units with crossing bonds are not supported in legacy mode.
+    result = run_inchi_exe(reverse.output, "-Polymers105 -NPZz")
+
+    assert (
+        "Error 9026 (Polymer COP unit contains bracket-crossing bonds, "
+        "not supported in legacy polymer mode)" in result.log
+    )
+    assert "Finished processing 1 structure: 1 error" in result.log
+    assert not any(
+        line.lstrip().startswith("InChI=") for line in result.output.splitlines()
+    )
+
+
+# GitHub issue #255: Legacy CRU editing must not modify connected copolymers.
+@pytest.mark.parametrize(
+    "options",
+    [
+        pytest.param("-NoEdits", id="no_edits"),
+        pytest.param("-FoldCRU", id="fold_cru"),
+        pytest.param("-FrameShift:Cyclize", id="cyclize"),
+        pytest.param("-FrameShift:MoveStars", id="move_stars"),
+        pytest.param("-FrameShift:MoveBrackets", id="move_brackets"),
+        pytest.param(
+            "-FoldCRU -FrameShift:MoveBrackets",
+            id="fold_cru_and_move_brackets",
+        ),
+    ],
+)
+def test_ghi_255_cru_editing_options(options, run_inchi_exe):
+    inchi = GHI_255_CONNECTED_COP_INCHI
+
+    # Reconstruct a connected copolymer with undefined external caps.
+    reverse = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+
+    assert "M  END" in reverse.output
+    assert "Conversion failed" not in reverse.log
+    assert "Problems/mismatches" not in reverse.log
+    assert "Finished processing 1 structure: 0 errors" in reverse.log
+
+    # The connected copolymer must remain unchanged regardless of
+    # the requested CRU folding or frame-shift options.
+    forward = run_inchi_exe(
+        reverse.output,
+        f"-Polymers -NPZz {options}",
+    )
+
+    assert "Unrecognized option" not in forward.log
+    assert "Finished processing 1 structure: 0 errors" in forward.log
+
+    if "-FoldCRU" in options:
+        assert "CRU folding enabled" in forward.log
+
+    assert parse_inchi_from_executable_output(forward.output) == inchi
+
+
 def test_inchi2inchi_enhanced_stereo_keeps_stereo(run_inchi_exe):
     """-InChI2InChI has no input structure; the /s printer must not need one."""
     inchi = "InChI=1S/C4H9Br/c1-3-4(2)5/h4H,3H2,1-2H3/t4-/m0/s1"
