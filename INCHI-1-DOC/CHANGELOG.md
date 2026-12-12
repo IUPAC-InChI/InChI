@@ -22,6 +22,7 @@
 - GHI #77: the maximum number of bonds per atom (`MAXVAL`) was raised from 20 to 50, so structures with highly connected atoms -- common in metal complexes -- are processed instead of rejected.
 - New library entry point `PermuteMolfileText()` produces a permuted copy of a MOLfile's atom and bond blocks; it is exported by `libinchi` and used by the invariance test suite, which no longer uses RDKit to permute input.
 - Valence 7 was added to neutral manganese.
+- GHI #287: new warning `Impossible ring stereo: atoms …` for ring stereo that cannot exist: in/out bridgeheads in bicycles with bridge sum ≤ 7, and trans fusion of a 3-ring to a ring below 6 or of a 4-ring to a ring below 5. The InChI is unchanged; it still describes what was drawn. libinchi returns `inchi_Ret_WARNING` instead of `inchi_Ret_OKAY` for such input. Limits are those of carbon bicycles and apply to every element; only isolated bicycles are checked. Bridged rings drawn in perspective with wedges from both bridgeheads to the bridge (e.g. norbornane) can encode in/out and then warn.
 
 ### Changed
 
