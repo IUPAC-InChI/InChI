@@ -2138,3 +2138,162 @@ TEST(test_atropisomers, unhindered_3d_axis_not_emitted) {
     std::string s = run_inchi(k_dmbp_3d, "-EnhancedStereochemistry");
     EXPECT_EQ(s.find("/t"), std::string::npos) << s;
 }
+
+// Two axes on one tetramethylphenylene, 2,4-dimethylpyridin-3-yl at each end
+// (atrop-two-1/-2.mol). The pyridine N atoms sit on the same face (syn, -1)
+// or on opposite faces (anti, -2): two achiral diastereomers, like cis/trans
+// 1,4-dimethylcyclohexane. Each axis alone has a symmetric central end.
+static const char *k_atrop_two_1_molblock =
+    "\n"
+    "  ACD/LABS12092614242D\n"
+    "\n"
+    " 26 28  0  0  1  0  0  0  0  0  1 V2000\n"
+    "   14.0666   -4.8596    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   13.4016   -6.0114    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   13.4016   -3.7077    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   12.0715   -6.0113    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   12.0716   -3.7077    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   11.4066   -4.8595    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    9.4492   -4.8595    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    8.7842   -6.0113    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    8.7842   -3.7076    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    7.4541   -6.0112    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    7.4542   -3.7075    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    6.7892   -4.8593    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   16.2122   -4.8596    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   16.8772   -3.7078    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   16.8773   -6.0114    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   18.2073   -3.7078    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   18.2073   -6.0114    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   18.8723   -4.8596    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    9.4492   -2.5558    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    9.4491   -7.1631    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   11.4066   -2.5559    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   11.4065   -7.1631    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   14.0666   -2.5559    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   14.0666   -7.1632    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   16.2123   -2.5559    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   16.2123   -7.1633    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "  1  2  1  1  0  0  0\n"
+    "  1  3  2  0  0  0  0\n"
+    "  2  4  2  0  0  0  0\n"
+    "  3  5  1  0  0  0  0\n"
+    "  6  4  1  1  0  0  0\n"
+    "  5  6  2  0  0  0  0\n"
+    "  7  8  1  0  0  0  0\n"
+    "  7  9  2  0  0  0  0\n"
+    "  8 10  2  0  0  0  0\n"
+    "  9 11  1  0  0  0  0\n"
+    " 10 12  1  0  0  0  0\n"
+    " 11 12  2  0  0  0  0\n"
+    "  6  7  1  0  0  0  0\n"
+    " 13 14  1  0  0  0  0\n"
+    " 13 15  2  0  0  0  0\n"
+    " 14 16  2  0  0  0  0\n"
+    " 15 17  1  0  0  0  0\n"
+    " 16 18  1  0  0  0  0\n"
+    " 17 18  2  0  0  0  0\n"
+    "  1 13  1  0  0  0  0\n"
+    "  9 19  1  0  0  0  0\n"
+    "  8 20  1  0  0  0  0\n"
+    "  5 21  1  0  0  0  0\n"
+    "  4 22  1  0  0  0  0\n"
+    "  3 23  1  0  0  0  0\n"
+    "  2 24  1  0  0  0  0\n"
+    " 14 25  1  0  0  0  0\n"
+    " 15 26  1  0  0  0  0\n"
+    "M  END\n"
+    ;
+
+static const char *k_atrop_two_2_molblock =
+    "\n"
+    "  ACD/LABS12092614252D\n"
+    "\n"
+    " 26 28  0  0  1  0  0  0  0  0  1 V2000\n"
+    "   14.0412  -12.6279    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   13.3762  -13.7797    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   13.3762  -11.4760    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   12.0461  -13.7796    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   12.0462  -11.4760    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   11.3812  -12.6278    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    9.3611  -12.6277    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    8.6961  -13.7795    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    8.6961  -11.4758    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    7.3660  -13.7794    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    7.3661  -11.4758    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    6.7010  -12.6276    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   15.9986  -12.6279    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   16.6636  -11.4761    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   16.6637  -13.7797    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   17.9937  -11.4761    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   17.9936  -13.7797    0.0000 N   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   18.6587  -12.6279    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    9.3611  -10.3240    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "    9.3610  -14.9314    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   11.3812  -10.3241    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   11.3811  -14.9314    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   14.0412  -10.3242    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   14.0412  -14.9315    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   15.9987  -10.3242    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "   15.9987  -14.9316    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0\n"
+    "  1  2  1  1  0  0  0\n"
+    "  1  3  2  0  0  0  0\n"
+    "  2  4  2  0  0  0  0\n"
+    "  3  5  1  0  0  0  0\n"
+    "  6  4  1  1  0  0  0\n"
+    "  5  6  2  0  0  0  0\n"
+    "  7  8  1  0  0  0  0\n"
+    "  7  9  2  0  0  0  0\n"
+    "  8 10  2  0  0  0  0\n"
+    "  9 11  1  0  0  0  0\n"
+    " 10 12  1  0  0  0  0\n"
+    " 11 12  2  0  0  0  0\n"
+    "  6  7  1  0  0  0  0\n"
+    " 13 14  1  0  0  0  0\n"
+    " 13 15  2  0  0  0  0\n"
+    " 14 16  2  0  0  0  0\n"
+    " 15 17  1  0  0  0  0\n"
+    " 16 18  1  0  0  0  0\n"
+    " 17 18  2  0  0  0  0\n"
+    "  1 13  1  0  0  0  0\n"
+    "  9 19  1  0  0  0  0\n"
+    "  8 20  1  0  0  0  0\n"
+    "  5 21  1  0  0  0  0\n"
+    "  4 22  1  0  0  0  0\n"
+    "  3 23  1  0  0  0  0\n"
+    "  2 24  1  0  0  0  0\n"
+    " 14 25  1  0  0  0  0\n"
+    " 15 26  1  0  0  0  0\n"
+    "M  END\n"
+    ;
+
+static const char *k_atrop_two_connectivity =
+    "/C24H28N2/c1-13-9-11-25-19(7)21(13)23-15(3)17(5)24(18(6)16(23)4)22-14(2)10-12-26-20(22)8/h9-12H,1-8H3";
+
+// Mirror image: both wedges of the central ring become hashes.
+static std::string mirror_atrop_two(const char *molblock) {
+    std::string s = edit_molblock(molblock, "  1  2  1  1", "  1  2  1  6");
+    return edit_molblock(s.c_str(), "  6  4  1  1", "  6  4  1  6");
+}
+
+// syn and anti differ in /t; both achiral: no /m, no /s
+TEST(test_atropisomers, two_axes_syn_anti_diastereomers) {
+    EXPECT_EQ(run_inchi(k_atrop_two_1_molblock, "-EnhancedStereochemistry"),
+              std::string("InChI=1B") + k_atrop_two_connectivity + "/t21-,22+");
+    EXPECT_EQ(run_inchi(k_atrop_two_2_molblock, "-EnhancedStereochemistry"),
+              std::string("InChI=1B") + k_atrop_two_connectivity + "/t21-,22-");
+}
+
+// Achiral: the mirror image gives the same InChI
+TEST(test_atropisomers, two_axes_mirror_image_identical) {
+    EXPECT_EQ(run_inchi(mirror_atrop_two(k_atrop_two_1_molblock), "-EnhancedStereochemistry"),
+              run_inchi(k_atrop_two_1_molblock, "-EnhancedStereochemistry"));
+    EXPECT_EQ(run_inchi(mirror_atrop_two(k_atrop_two_2_molblock), "-EnhancedStereochemistry"),
+              run_inchi(k_atrop_two_2_molblock, "-EnhancedStereochemistry"));
+}
+
+// Without -EnhancedStereochemistry both give the standard InChI, no stereo
+TEST(test_atropisomers, two_axes_standard_output_unchanged) {
+    EXPECT_EQ(run_inchi(k_atrop_two_1_molblock, ""), std::string("InChI=1S") + k_atrop_two_connectivity);
+    EXPECT_EQ(run_inchi(k_atrop_two_2_molblock, ""), std::string("InChI=1S") + k_atrop_two_connectivity);
+}
