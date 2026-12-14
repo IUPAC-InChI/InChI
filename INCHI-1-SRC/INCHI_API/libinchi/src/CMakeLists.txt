@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.21 FATAL_ERROR)
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/../../../../cmake/InChIVersion.cmake)
 
-project(LibInChI_API VERSION ${INCHI_VERSION_FULL})
+project(LibInChI_API VERSION ${INCHI_VERSION_NUMERIC})
 
 configure_file(
 	${CMAKE_CURRENT_SOURCE_DIR}/../../../../cmake/inchi_version_rc.h.in
@@ -54,6 +54,7 @@ target_sources(libinchi PRIVATE
 	inchi_dll_b.h
 	inchi_dll_main.c
 	inchi_dll_main.h
+	v3000_map.h
 	${P_IXA}/ixa_builder.c
 	${P_IXA}/ixa_inchikey_builder.c
 	${P_IXA}/ixa_mol.c

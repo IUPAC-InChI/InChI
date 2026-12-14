@@ -29,9 +29,9 @@ jobs:
       - name: Verify build matrix
         # The build matrix is used to interpolate commands and inputs throughout the remainder of the workflow.
         # Since those interpolations are potentially security-sensitive, we verify the hash of the build matrix.
-        if: ${{ hashFiles('.github/workflows/build_matrix.json') != '219d2cf84f8fef191ef5a97c82f6fcf2699c51597ac1058b4a021ddfa685d31b' }}
+        if: ${{ hashFiles('.github/workflows/build_matrix.json') != '09d403b1ec415ce3e5b4f62a60e64c10bf4c563396dd4b1a454b6cd21f9e3e58' }}
         run: |
-          echo "CI run aborted due to unexpected changes to the build matrix."
+          echo "CI run aborted due to unexpected changes to the build matrix. The current build matrix hash is ${{ hashFiles('.github/workflows/build_matrix.json') }}."
           exit 1
 
       - name: Define build matrix

@@ -23,9 +23,9 @@
 
     },
     {
-        "os": "macos-14",
+        "os": "macos-15",
         "slug": "macos",
-        "name": "MacOS 14",
+        "name": "MacOS 15",
         "pre_build": "python -m pip install -e INCHI-1-TEST",
         "build_exe": "cmake --build CMake_build/cli_build",
         "build_lib": "cmake --build CMake_build/libinchi_build",
