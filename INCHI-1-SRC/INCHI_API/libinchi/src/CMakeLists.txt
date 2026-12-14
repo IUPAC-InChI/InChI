@@ -54,6 +54,7 @@ target_sources(libinchi PRIVATE
 	inchi_dll_b.h
 	inchi_dll_main.c
 	inchi_dll_main.h
+	v3000_map.h
 	${P_IXA}/ixa_builder.c
 	${P_IXA}/ixa_inchikey_builder.c
 	${P_IXA}/ixa_mol.c

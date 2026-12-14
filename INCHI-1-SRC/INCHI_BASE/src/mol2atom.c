@@ -1546,7 +1546,7 @@ int SetExtOrigAtDataByMolfileExtInput(MOL_FMT_DATA *mfdata,
     /* V3000 Extensions */
     if (mfdata->ctab.v3000)
     {
-        int nn;
+        int nn, n_orig_at;
         MOL_FMT_v3000 *mpv = mfdata->ctab.v3000;
 
         *ppV3000 = (OAD_V3000 *)inchi_calloc(1, sizeof(OAD_V3000));
@@ -1569,25 +1569,31 @@ int SetExtOrigAtDataByMolfileExtInput(MOL_FMT_DATA *mfdata,
         pv->n_sterel = mpv->n_sterel;
         pv->n_3d_constraints = mpv->n_3d_constraints;
 
-        if (mpv->atom_index_orig)
+        /*
+            atom_index_orig/atom_index_fin describe the original V3000 atom list,
+            including ignored star atoms; ctab.n_atoms has already been reduced
+            to the number of non-star atoms at this point (GH #330).
+        */
+        n_orig_at = mpv->n_non_star_atoms + mpv->n_star_atoms;
+        if (mpv->atom_index_orig && n_orig_at > 0)
         {
-            pv->atom_index_orig = (int *)inchi_calloc(mfdata->ctab.n_atoms, sizeof(int));
+            pv->atom_index_orig = (int *)inchi_calloc(n_orig_at, sizeof(int));
             if (NULL == pv->atom_index_orig)
             {
                 TREAT_ERR(err, 9001, "Out of RAM");
                 goto exit_function;
             }
-            memcpy(pv->atom_index_orig, mpv->atom_index_orig, mfdata->ctab.n_atoms);
+            memcpy(pv->atom_index_orig, mpv->atom_index_orig, n_orig_at * sizeof(int));
         }
-        if (mpv->atom_index_fin)
+        if (mpv->atom_index_fin && n_orig_at > 0)
         {
-            pv->atom_index_fin = (int *)inchi_calloc(mfdata->ctab.n_atoms, sizeof(int));
+            pv->atom_index_fin = (int *)inchi_calloc(n_orig_at, sizeof(int));
             if (NULL == pv->atom_index_fin)
             {
                 TREAT_ERR(err, 9001, "Out of RAM");
                 goto exit_function;
             }
-            memcpy(pv->atom_index_fin, mpv->atom_index_fin, mfdata->ctab.n_atoms);
+            memcpy(pv->atom_index_fin, mpv->atom_index_fin, n_orig_at * sizeof(int));
         }
         if (mpv->n_haptic_bonds && mpv->haptic_bonds)
         {

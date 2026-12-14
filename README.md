@@ -2,6 +2,7 @@
 [![build](https://github.com/IUPAC-InChI/InChI/actions/workflows/ci.yml/badge.svg)](https://github.com/IUPAC-InChI/InChI/actions/workflows/ci.yml)
 [![GitHub contributors](https://img.shields.io/github/contributors/IUPAC-InChI/InChI.svg)](https://GitHub.com/IUPAC-InChI/InChI/graphs/contributors/)
 [![GitHub release](https://img.shields.io/github/release/IUPAC-InChI/InChI.svg)](https://github.com/IUPAC-InChI/InChI/releases/)
+[![Zenodo DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24781343.svg)](https://doi.org/10.5281/zenodo.24781343)
 [![Changelog](https://img.shields.io/badge/Changelog-2ea44f)](https://github.com/IUPAC-InChI/InChI/blob/dev/INCHI-1-DOC/CHANGELOG.md)
 [![Software Article - JChemInf](https://img.shields.io/badge/Software_Article-JChemInf-blue)](https://doi.org/10.1186/s13321-021-00517-z)
 [![Good reads](https://img.shields.io/badge/Goodreads-372213?style=flat&logo=goodreads&logoColor=white)](https://www.inchi-trust.org/inchi-overview-papers-presentations/?wpv_aux_current_post_id=4309&wpv_aux_parent_post_id=4309&wpv_view_count=4473)
@@ -384,8 +385,9 @@ Feedback and bug reports on these features are very welcome.
 
 ### `MolecularInorganics`
 
-Preprocessing for molecular inorganic and organometallic structures.
-The existing metal bond disconnection functionality and InChI salt-handling mechanism have been replaced by a rule-based approach based on the Pauling electronegativity rules.
+Prior to the introduction of this option the representation of molecular inorganic compounds, particularly coordination complexes, posed challenges for the InChI. The `MolecularInorganics` option addresses features of metal-containing compounds, including coordinative bonding, variable metal valences, highly connected metal centres, and a treatment of hydrogen atoms that is more appropriate to inorganic systems. Importantly, this option does not change the InChI for organic systems. The inclusion of this option is an important milestone in the development of a comprehensive, interoperable identification framework spanning organic and molecular inorganic chemistry. By enabling more reliable and chemically meaningful identifiers for coordination compounds and related molecular systems, it opens new opportunities for the FAIR representation, exchange, integration and automated processing of chemical information related to inorganic systems.
+
+Specifically, the existing metal bond disconnection functionality and InChI salt-handling mechanism have been replaced by a rule-based approach based on the Pauling electronegativity rules.
 The option preserves stereo-indicated metal bonds, linked-metal structures, and qualifying metal-containing chelate ring systems while applying exceptions for Group 1/2 and terminal metal atoms.
 The option identifies and disconnects single bonds between metal atoms and their directly bonded neighboring atoms according to the following rules.
 Single metal–neighbor bonds are disconnected according to the Pauling electronegativity rules.
@@ -457,17 +459,3 @@ _32-bit_ `Microsoft Visual Studio C++ (MSVC) Win32` and `Microsoft LLVM/Clang` c
 - `InChI2InChI` Convert InChI string(s) into InChI string(s)        -- produces `Fatal Error(2)3` just like in `InChI v.1.06`
 
 Please refrain from using the above mentioned options as they might not function properly, or will not be recognized. Regular updates with regard to their functionality will be posted on this page.
-
-## Releasing a new software version
-
-The software version is defined in `INCHI-1-SRC/INCHI_BASE/src/inchi_version.h`.
-To change the version, edit `INCHI_SOFTWARE_VERSION` and, if required, `INCHI_SOVERSION`.
-Note that `INCHI_SOVERSION` is independent of `INCHI_SOFTWARE_VERSION`,
-since not every change of the latter requires a change of the former (`INCHI_SOVERSION` only changes when backward-compatibility is broken).
-Further note that `INCHI_SOFTWARE_VERSION` is not the same as the `INCHI_VERSION` from `INCHI-1-SRC/INCHI_BASE/src/mode.h`.
-The latter designates the version of the InChI _string_, whereas the former designates the version of the _software_ that generates the string.
-
-Once the version is defined, run the `.github/workflows/release.yml` workflow.
-The workflow builds and tests all artifacts, creates a release tag, and publishes the release under <https://github.com/IUPAC-InChI/InChI/releases>.
-By default the workflow performs a dry run, executing all steps other than publishing the release.
-For a live run, uncheck the "dry run" checkbox next to the manual trigger.

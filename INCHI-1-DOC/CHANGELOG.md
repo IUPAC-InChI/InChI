@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Features
+
+- GHI #254: Polymer SRUs with more than two crossing bonds are now supported when the `Polymers` option is enabled. All crossing bonds are represented in the `/z` layer, including support for reverse InChI-to-structure conversion with Fixed-H layers. Legacy CRU folding and frame-shift analysis are skipped for the entire structure when a multi-ended SRU is present. Consequently, different repeating-unit boundary placements of the same polymer may produce different InChIs. The extended `/z` layer syntax is not supported by older InChI versions and may cause failures during reverse conversion, including a reported segmentation fault in v1.07.5.
+
+### Fixed
+
+- Fixed an out-of-bounds array access in `OAD_Polymer_SetAtProps()` when determining ring-system seniority for polymeric pseudoatoms.
+- Fixed inconsistent pseudoatom classification during reverse conversion of two-ended polymer SRUs with mixed pseudoatom and non-pseudoatom caps, aligning it with forward polymer preprocessing.
+- Fixed undefined behaviour in `Canon_INChI3()` caused by zero-length `memcpy()` operations with null pointers during non-isotopic and isotopic stereochemical canonicalization.
+- Fixed a memory leak in `ParseSegmentMobileH()` caused by overwriting an allocated hydrogen array during Fixed-H layer processing.
+
 ## v2027.1-molecular_inorganics_beta1 2026-12-03
 
 ### Features

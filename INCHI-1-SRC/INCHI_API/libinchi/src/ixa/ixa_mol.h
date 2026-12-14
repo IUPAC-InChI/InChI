@@ -78,6 +78,9 @@ typedef struct INCHIMOL_V3000
 {
     int n_non_star_atoms;
     int n_star_atoms;
+    /* Each non-NULL map covers n_non_star_atoms + n_star_atoms int entries,
+       including ignored stars. The non-star count matches the molecule atom count;
+       if both counts are zero, supplied maps use the molecule atom count. */
     int *atom_index_orig;       /* index as supplied for atoms                      */
     int *atom_index_fin;        /* = index or -1 for star atom                      */
     int n_sgroups;              /* currently, we do not use this.                   */

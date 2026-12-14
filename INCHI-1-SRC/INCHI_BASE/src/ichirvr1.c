@@ -5331,6 +5331,23 @@ int MakeOneInChIOutOfStrFromINChI( struct tagCANON_GLOBALS *pCG,
     if (!ret) /* djb-rwth: fixing a NULL pointer dereference */
     {
         int bMobileH = pStruct->bMobileH;
+        /* Merge pseudoatom formula entries in both hydrogen
+         * representations while preserving internal element numbers.
+         */
+        if (pStruct->n_zy && pStruct->n_pzz)
+        {
+            for (k = 0; k < TAUT_NUM; k++)
+            {
+                if (cur_INChI[k] &&
+                    !cur_INChI[k]->bDeleted &&
+                    !cur_INChI[k]->nErrorCode &&
+                    cur_INChI[k]->szHillFormula)
+                {
+                    MergeZzInStrHillFormulaComponent(
+                        cur_INChI[k]->szHillFormula);
+                }
+            }
+        }
         if (bMobileH == TAUT_NON &&
              0 == cur_INChI[TAUT_NON]->nNumberOfAtoms &&
              0 < cur_INChI[TAUT_YES]->nNumberOfAtoms)
@@ -5821,6 +5838,49 @@ int MakeInChIOutOfStrFromINChI2( INCHI_CLOCK *ic,
     pStruct->nChargeRevrs = 0;
     if (ret >= 0)
     {
+        int i, k, b, a;
+
+        /* Restore the external pseudoatom representation after
+         * canonicalization and before reverse InChI comparison. */
+        for (i = 0; i < INCHI_NUM; i++)
+        {
+            if (!pStruct->RevInChI.pINChI[i])
+            {
+                continue;
+            }
+
+            for (k = 0; k < pStruct->RevInChI.num_components[i]; k++)
+            {
+                for (b = 0; b < TAUT_NUM; b++)
+                {
+                    INChI* rev_inchi = pStruct->RevInChI.pINChI[i][k][b];
+                    int has_zy = 0;
+
+                    if (!rev_inchi || rev_inchi->bDeleted ||
+                        rev_inchi->nErrorCode || !rev_inchi->nAtom ||
+                        !rev_inchi->szHillFormula)
+                    {
+                        continue;
+                    }
+
+                    for (a = 0; a < rev_inchi->nNumberOfAtoms; a++)
+                    {
+                        if (rev_inchi->nAtom[a] == EL_NUMBER_ZY)
+                        {
+                            rev_inchi->nAtom[a] = EL_NUMBER_ZZ;
+                            has_zy = 1;
+                        }
+                    }
+
+                    if (has_zy)
+                    {
+                        MergeZzInStrHillFormulaComponent(
+                            rev_inchi->szHillFormula);
+                    }
+                }
+            }
+        }
+
         if (bRevInchiComponentExists( pStruct, INCHI_REC, TAUT_YES, 0 ))
         {
             pStruct->nChargeRevrs = pStruct->RevInChI.pINChI[INCHI_REC][0][TAUT_YES]->nTotalCharge;
