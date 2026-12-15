@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 
 /*
@@ -247,11 +212,6 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
     int err, ret1 = 0;
 
     /* djb-rwth: removing redundant code */
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
-#endif
 
     /*    1. Preliminary work */
 
@@ -316,6 +276,21 @@ int ProcessOneStructure(INCHI_CLOCK* ic,
 
         /* Call the MolecularInorganicsPreprocessing function to handle specific inorganics-related tasks */
         ret1 = MolecularInorganicsPreprocessing(orig_inp_data, ip);
+
+        /* A charge-separated bond to a non-Group-1/2 metal whose element pair
+         * the bond table cuts (e.g. Ag(+)-F(-)): reject this structure with
+         * an error and continue with the next one (issue #304). */
+        if ( ret1 == MI_ERR_CHARGE_SEPARATED_NON_GROUP12 )
+        {
+            long num_inp2 = num_inp;
+            AddErrorMessage(sd->pStrErrStruct, "Charge-separated bond to a non-Group 1/2 metal");
+            sd->nStructReadError = 99;
+            sd->nErrorType = _IS_ERROR;
+            TreatErrorsInReadTheStructure(sd, ip, LOG_MASK_ALL, inp_file, log_file, out_file, prb_file,
+                orig_inp_data, &num_inp2);
+            nRet = _IS_ERROR;
+            goto after_structure_generation;
+        }
 
         /* Check for errors during preprocessing */
         if ( ret1 < 0 )
@@ -923,12 +898,6 @@ int CreateOneStructureINChI(CANON_GLOBALS* pCG,
     int i, j, k, nRet = 0, n = 0l;
 #if defined (TARGET_EXE_STANDALONE) && defined(_WIN32)
     int err_display;
-#endif
-
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
 #endif
 
     PINChI2     *pINChI = NULL;
@@ -1865,12 +1834,6 @@ int CreateOneComponentINChI(CANON_GLOBALS* pCG,
 
     int nAllocMode = 0;  /* moved from below 2024-09-01 DT */
 
-#ifdef GHI100_FIX
-#if ((SPRINTF_FLAG != 1) && (SPRINTF_FLAG != 2))
-    setlocale(LC_ALL, "en-US"); /* djb-rwth: setting all locales to "en-US" */
-#endif
-#endif
-
     InchiTimeGet( &ulTStart );
 
     bOrigCoord =
@@ -2190,13 +2153,13 @@ int ProcessOneStructureEx(struct tagINCHI_CLOCK* ic,
     {
         if ( ret == _IS_FATAL || ret == _IS_ERROR )
         {
-            if ( ip->bINChIOutputOptions & INCHI_OUT_STDINCHI )
+            if (ip->bINChIOutputOptions & INCHI_OUT_STDINCHI)
             {
                 inchi_ios_eprint(out_file, "InChI=1S//\n");
             }
             else
             {
-                inchi_ios_eprint(out_file, "InChI=1//\n");
+                inchi_ios_eprint(out_file, "InChI=1N//\n");
             }
         }
     }
@@ -2281,6 +2244,7 @@ int PreprocessPolymerCRUData(struct tagINCHI_CLOCK* ic,
                 if ( orig_inp_data->polymer->treat == POLYMERS_MODERN )
                 {
                     int n_done, n_todo = 0, n_poly_zz = 0; /* djb-rwth: ignoring LLVM warning: variable used */
+                    int unit_index;
 
                     /*  First, get InChI and AuxInfo for the unedited original input
                     (actually, we are interested in AuxInfo for original structure;
@@ -2309,6 +2273,19 @@ int PreprocessPolymerCRUData(struct tagINCHI_CLOCK* ic,
                         goto exit_function;
                     }
 
+                    /* Skip CRU folding and frame-shift analysis for the entire structure
+                     * when a multi-ended polymer unit is present, as legacy CRU editing
+                     * supports only two-ended units.
+                     */
+                    for (unit_index = 0; unit_index < orig_inp_data->polymer->n; unit_index++)
+                    {
+                        const OAD_PolymerUnit* u = orig_inp_data->polymer->units[unit_index];
+
+                        if (u && u->nb > 2)
+                        {
+                            goto exit_function;
+                        }
+                    }
 
                     /* Prepare and perform CRU folding related edits */
                     if (ip->bFoldPolymerSRU != 0)

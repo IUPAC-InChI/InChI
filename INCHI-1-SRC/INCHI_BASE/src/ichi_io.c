@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <string.h>
 #include <stdlib.h>
@@ -296,7 +261,8 @@ int inchi_ios_str_getc(INCHI_IOSTREAM* ios)
     int c;
     if (ios->type == INCHI_IOS_TYPE_STRING)
     {
-        if (ios->s.nPtr < ios->s.nUsedLength)
+        /* GH #146: stop at '\0'; nUsedLength may count it, never step past */
+        if (ios->s.nPtr < ios->s.nUsedLength && ios->s.pStr[ios->s.nPtr])
         {
             return (int)ios->s.pStr[ios->s.nPtr++];
         }
@@ -494,7 +460,7 @@ int inchi_ios_print(INCHI_IOSTREAM* ios, const char* lpszFormat, ...)
         if (max_len >= 0)
         {
             /* djb-rwth: fixing oss-fuzz issue #30152 */
-            int  nAddLength = inchi_max(INCHI_ADD_STR_LEN, max_len);
+            int  nAddLength = inchi_max(INCHI_ADD_STR_LEN, max_len + 1);
             long long new_str_len = (long long)ios->s.nAllocatedLength + (long long)nAddLength;
             if (ios->s.nAllocatedLength - ios->s.nUsedLength <= max_len)
             {
@@ -769,7 +735,7 @@ int inchi_ios_eprint(INCHI_IOSTREAM* ios, const char* lpszFormat, ...)
             if (ios->s.nAllocatedLength - ios->s.nUsedLength <= max_len)
             {
                 /* enlarge output string */
-                nAddLength = inchi_max(INCHI_ADD_STR_LEN, max_len);
+                nAddLength = inchi_max(INCHI_ADD_STR_LEN, max_len + 1);
                 new_str = (char*)inchi_calloc((long long)ios->s.nAllocatedLength + (long long)nAddLength, sizeof(new_str[0])); /* djb-rwth: cast operators added */
                 if (new_str)
                 {

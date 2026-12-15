@@ -1,41 +1,6 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- *
- * The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
  */
 
 #include <stdlib.h>
@@ -1581,7 +1546,7 @@ int SetExtOrigAtDataByMolfileExtInput(MOL_FMT_DATA *mfdata,
     /* V3000 Extensions */
     if (mfdata->ctab.v3000)
     {
-        int nn;
+        int nn, n_orig_at;
         MOL_FMT_v3000 *mpv = mfdata->ctab.v3000;
 
         *ppV3000 = (OAD_V3000 *)inchi_calloc(1, sizeof(OAD_V3000));
@@ -1604,25 +1569,31 @@ int SetExtOrigAtDataByMolfileExtInput(MOL_FMT_DATA *mfdata,
         pv->n_sterel = mpv->n_sterel;
         pv->n_3d_constraints = mpv->n_3d_constraints;
 
-        if (mpv->atom_index_orig)
+        /*
+            atom_index_orig/atom_index_fin describe the original V3000 atom list,
+            including ignored star atoms; ctab.n_atoms has already been reduced
+            to the number of non-star atoms at this point (GH #330).
+        */
+        n_orig_at = mpv->n_non_star_atoms + mpv->n_star_atoms;
+        if (mpv->atom_index_orig && n_orig_at > 0)
         {
-            pv->atom_index_orig = (int *)inchi_calloc(mfdata->ctab.n_atoms, sizeof(int));
+            pv->atom_index_orig = (int *)inchi_calloc(n_orig_at, sizeof(int));
             if (NULL == pv->atom_index_orig)
             {
                 TREAT_ERR(err, 9001, "Out of RAM");
                 goto exit_function;
             }
-            memcpy(pv->atom_index_orig, mpv->atom_index_orig, mfdata->ctab.n_atoms);
+            memcpy(pv->atom_index_orig, mpv->atom_index_orig, n_orig_at * sizeof(int));
         }
-        if (mpv->atom_index_fin)
+        if (mpv->atom_index_fin && n_orig_at > 0)
         {
-            pv->atom_index_fin = (int *)inchi_calloc(mfdata->ctab.n_atoms, sizeof(int));
+            pv->atom_index_fin = (int *)inchi_calloc(n_orig_at, sizeof(int));
             if (NULL == pv->atom_index_fin)
             {
                 TREAT_ERR(err, 9001, "Out of RAM");
                 goto exit_function;
             }
-            memcpy(pv->atom_index_fin, mpv->atom_index_fin, mfdata->ctab.n_atoms);
+            memcpy(pv->atom_index_fin, mpv->atom_index_fin, n_orig_at * sizeof(int));
         }
         if (mpv->n_haptic_bonds && mpv->haptic_bonds)
         {

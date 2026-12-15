@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 
 #include <stdlib.h>
@@ -52,6 +17,7 @@
 #include "../../../../INCHI_BASE/src/bcf_s.h"
 
 #include "ixa_mol.h"
+#include "../v3000_map.h"
 #include "ixa_status.h"
 
 static const char* Elements[] =
@@ -2433,6 +2399,7 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
                                            int                  nat )
 {
     int    n, k, m, err = 0;
+    int n_orig_at = 0;
 
     INCHIMOL* molecule = MOL_Unpack( hStatus, hMolecule );
     if (!molecule)
@@ -2440,6 +2407,16 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         return 0;
     }
 
+    if (v3000)
+    {
+        n_orig_at = V3000MapLength( nat, v3000->n_non_star_atoms, v3000->n_star_atoms,
+                                    v3000->atom_index_orig || v3000->atom_index_fin );
+        if (n_orig_at < 0)
+        {
+            STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "Invalid V3000 atom counts" );
+            return IXA_EXT_V3000_INVALID;
+        }
+    }
     if (polymer && polymer->n)
     {
         n = polymer->n;
@@ -2541,32 +2518,19 @@ int  IXA_MOL_SetExtMolDataByInChIExtInput( IXA_STATUS_HANDLE    hStatus,
         molecule->v3000->n_haptic_bonds = v3000->n_haptic_bonds;
         molecule->v3000->n_non_haptic_bonds = v3000->n_non_haptic_bonds;
         molecule->v3000->n_sgroups = v3000->n_sgroups;
-        molecule->v3000->n_non_star_atoms = v3000->n_non_star_atoms;
+        molecule->v3000->n_non_star_atoms = n_orig_at ? n_orig_at - v3000->n_star_atoms : v3000->n_non_star_atoms;
         molecule->v3000->n_star_atoms = v3000->n_star_atoms;
         molecule->v3000->n_steabs = v3000->n_steabs;
         molecule->v3000->n_sterac = v3000->n_sterac;
         molecule->v3000->n_sterel = v3000->n_sterel;
         molecule->v3000->n_3d_constraints = v3000->n_3d_constraints;
 
-        if (v3000->atom_index_orig)
+        /* Atom index maps cover the original V3000 atom list, including star atoms (GH #330) */
+        if (!CopyV3000Map( &molecule->v3000->atom_index_orig, v3000->atom_index_orig, n_orig_at ) ||
+            !CopyV3000Map( &molecule->v3000->atom_index_fin, v3000->atom_index_fin, n_orig_at ))
         {
-            molecule->v3000->atom_index_orig = (int *) inchi_calloc( nat, sizeof( int ) );
-            if (NULL == molecule->v3000->atom_index_orig)
-            {
-                STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
-                return IXA_EXT_V3000_INVALID;
-            }
-            memcpy( molecule->v3000->atom_index_orig, v3000->atom_index_orig, nat );
-        }
-        if (v3000->atom_index_fin)
-        {
-            molecule->v3000->atom_index_fin = (int *) inchi_calloc( nat, sizeof( int ) );
-            if (NULL == molecule->v3000->atom_index_fin)
-            {
-                STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
-                return IXA_EXT_V3000_INVALID;
-            }
-            memcpy( molecule->v3000->atom_index_fin, v3000->atom_index_fin, nat );
+            STATUS_PushMessage( hStatus, IXA_STATUS_ERROR, "V3000 data error, no memory" );
+            return IXA_EXT_V3000_INVALID;
         }
         if (v3000->n_haptic_bonds && v3000->lists_haptic_bonds)
         {

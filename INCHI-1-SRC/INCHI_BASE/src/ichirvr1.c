@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <stdlib.h>
 #include <string.h>
@@ -5366,6 +5331,23 @@ int MakeOneInChIOutOfStrFromINChI( struct tagCANON_GLOBALS *pCG,
     if (!ret) /* djb-rwth: fixing a NULL pointer dereference */
     {
         int bMobileH = pStruct->bMobileH;
+        /* Merge pseudoatom formula entries in both hydrogen
+         * representations while preserving internal element numbers.
+         */
+        if (pStruct->n_zy && pStruct->n_pzz)
+        {
+            for (k = 0; k < TAUT_NUM; k++)
+            {
+                if (cur_INChI[k] &&
+                    !cur_INChI[k]->bDeleted &&
+                    !cur_INChI[k]->nErrorCode &&
+                    cur_INChI[k]->szHillFormula)
+                {
+                    MergeZzInStrHillFormulaComponent(
+                        cur_INChI[k]->szHillFormula);
+                }
+            }
+        }
         if (bMobileH == TAUT_NON &&
              0 == cur_INChI[TAUT_NON]->nNumberOfAtoms &&
              0 < cur_INChI[TAUT_YES]->nNumberOfAtoms)
@@ -5856,6 +5838,49 @@ int MakeInChIOutOfStrFromINChI2( INCHI_CLOCK *ic,
     pStruct->nChargeRevrs = 0;
     if (ret >= 0)
     {
+        int i, k, b, a;
+
+        /* Restore the external pseudoatom representation after
+         * canonicalization and before reverse InChI comparison. */
+        for (i = 0; i < INCHI_NUM; i++)
+        {
+            if (!pStruct->RevInChI.pINChI[i])
+            {
+                continue;
+            }
+
+            for (k = 0; k < pStruct->RevInChI.num_components[i]; k++)
+            {
+                for (b = 0; b < TAUT_NUM; b++)
+                {
+                    INChI* rev_inchi = pStruct->RevInChI.pINChI[i][k][b];
+                    int has_zy = 0;
+
+                    if (!rev_inchi || rev_inchi->bDeleted ||
+                        rev_inchi->nErrorCode || !rev_inchi->nAtom ||
+                        !rev_inchi->szHillFormula)
+                    {
+                        continue;
+                    }
+
+                    for (a = 0; a < rev_inchi->nNumberOfAtoms; a++)
+                    {
+                        if (rev_inchi->nAtom[a] == EL_NUMBER_ZY)
+                        {
+                            rev_inchi->nAtom[a] = EL_NUMBER_ZZ;
+                            has_zy = 1;
+                        }
+                    }
+
+                    if (has_zy)
+                    {
+                        MergeZzInStrHillFormulaComponent(
+                            rev_inchi->szHillFormula);
+                    }
+                }
+            }
+        }
+
         if (bRevInchiComponentExists( pStruct, INCHI_REC, TAUT_YES, 0 ))
         {
             pStruct->nChargeRevrs = pStruct->RevInChI.pINChI[INCHI_REC][0][TAUT_YES]->nTotalCharge;

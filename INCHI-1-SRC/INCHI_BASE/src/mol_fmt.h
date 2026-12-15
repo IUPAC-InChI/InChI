@@ -1,41 +1,6 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- *
- * The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
  */
 
 #ifndef _MOL_FMT_H_
@@ -549,8 +514,8 @@ typedef struct A_MOL_FMT_BOND
  *
  * @param n_non_star_atoms Number of non-star atoms.
  * @param n_star_atoms Number of star atoms.
- * @param atom_index_orig Original atom indices as supplied.
- * @param atom_index_fin Final atom indices, with -1 for star atoms.
+ * @param atom_index_orig Original atom indices as supplied (n_non_star_atoms + n_star_atoms entries).
+ * @param atom_index_fin Final atom indices, with -1 for star atoms (n_non_star_atoms + n_star_atoms entries).
  * @param n_sgroups Number of S-groups.
  * @param n_3d_constraints Number of 3D constraints.
  * @param n_collections Number of collections.
@@ -897,12 +862,14 @@ int MolfileV3000ReadCTABBeginAndCountsLine(MOL_FMT_CTAB *ctab,
  *
  * @param ctab Pointer to the connection table data structure.
  * @param inp_file Pointer to the input file stream.
+ * @param treat_polymers Polymer treatment mode (POLYMERS_NO ignores polymer data).
  * @param err Error code.
  * @param pStrErr Pointer to the error string buffer.
  * @return 0 on success, -1 on failure.
  */
 int MolfileV3000ReadAtomsBlock(MOL_FMT_CTAB *ctab,
                                INCHI_IOSTREAM *inp_file,
+                               int treat_polymers,
                                int err,
                                char *pStrErr);
 
@@ -930,6 +897,7 @@ int MolfileV3000ReadBondsBlock(MOL_FMT_CTAB *ctab,
  *
  * @param ctab Pointer to the connection table data structure.
  * @param inp_file Pointer to the input file stream.
+ * @param treat_polymers Polymer treatment mode (POLYMERS_NO ignores polymer data).
  * @param err Error code.
  * @param pStrErr Pointer to the error string buffer.
  * @return 0: Success (no error encountered, tail of CTAB read correctly)
@@ -941,6 +909,7 @@ int MolfileV3000ReadBondsBlock(MOL_FMT_CTAB *ctab,
  */
 int MolfileV3000ReadTailOfCTAB(MOL_FMT_CTAB *ctab,
                                INCHI_IOSTREAM *inp_file,
+                               int treat_polymers,
                                int err,
                                char *pStrErr);
 
@@ -981,6 +950,7 @@ int MolfileV3000ReadStereoCollection(MOL_FMT_CTAB *ctab,
  *
  * @param ctab Pointer to the connection table data structure.
  * @param inp_file Pointer to the input file stream.
+ * @param treat_polymers Polymer treatment mode (POLYMERS_NO ignores polymer data).
  * @param err Error code.
  * @param pStrErr Pointer to the error string buffer.
  * @return 0: Success (no error encountered, SGroup read correctly)
@@ -988,6 +958,7 @@ int MolfileV3000ReadStereoCollection(MOL_FMT_CTAB *ctab,
  */
 int MolfileV3000ReadSGroup(MOL_FMT_CTAB *ctab,
                            INCHI_IOSTREAM *inp_file,
+                           int treat_polymers,
                            int err,
                            char *pStrErr);
 

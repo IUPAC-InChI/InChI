@@ -1,42 +1,7 @@
 /*
- * International Chemical Identifier (InChI)
- * Version 1
- * Software version 1.07
- * April 30, 2024
- *
- * MIT License
- *
+ * SPDX-License-Identifier: MIT
  * Copyright (c) 2024 IUPAC and InChI Trust
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in all
- * copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
-*
-* The InChI library and programs are free software developed under the
- * auspices of the International Union of Pure and Applied Chemistry (IUPAC).
- * Originally developed at NIST.
- * Modifications and additions by IUPAC and the InChI Trust.
- * Some portions of code were developed/changed by external contributors
- * (either contractor or volunteer) which are listed in the file
- * 'External-contributors' included in this distribution.
- *
- * info@inchi-trust.org
- *
-*/
+ */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1070,7 +1035,7 @@ int UpdateFullLinearCT( int num_atoms,
     AT_NUMB      *nEndpointAtomNumber = NULL;
 
     int  nCTLen = 0, nCTLenAtOnly = 0;
-    
+
 
     AT_NUMB         r_neigh;
     AT_NUMB        *LinearCT = pCS->LinearCT;
@@ -1202,7 +1167,7 @@ int UpdateFullLinearCT( int num_atoms,
         ********************************************************/
 
         /* sort endpoints */
-        if (t_group_info) 
+        if (t_group_info)
             nEndpointAtomNumber = t_group_info->nEndpointAtomNumber + (int) t_group[i].nFirstEndpointAtNoPos; /* djb-rwth: fixing a NULL pointer dereference */
         pCG->m_pn_RankForSort = nRank;
         if (t_group + i) /* djb-rwth: ignoring GCC warning */
@@ -1214,7 +1179,7 @@ int UpdateFullLinearCT( int num_atoms,
             /* rank = (new current atom Rank) */
             if (nEndpointAtomNumber + k) /* djb-rwth: fixing a NULL pointer dereference; ignoring GCC warning */
             {
-                if ((int)(r_neigh = (AT_NUMB)nRank[(int)nEndpointAtomNumber[k]]) CT_NEIGH_SMALLER_THAN rank) 
+                if ((int)(r_neigh = (AT_NUMB)nRank[(int)nEndpointAtomNumber[k]]) CT_NEIGH_SMALLER_THAN rank)
                 {
                     if (CHECK_OVERFLOW(nCTLen, pCS->nMaxLenLinearCT))
                     {
@@ -2019,10 +1984,14 @@ VII. Optimize isotopic stereo descriptors (optimized)
             pCS->nLenLinearCTStereoCarbInv =
             pCS->nLenLinearCTStereoCarb = pCS2->nLenLinearCTStereoCarb;
 
-        if (pCS->nLenLinearCTStereoDble > 0 || pCS->nLenLinearCTStereoCarb > 0)
+        /* Copy previous results, the canonical stereo CT. */
+        if (pCS->nLenLinearCTStereoDble > 0)
         {
-            /* copy previous results, the canonical stereo CT */
             memcpy(pCS->LinearCTStereoDble, pCS2->LinearCTStereoDble, pCS->nLenLinearCTStereoDble * sizeof(pCS->LinearCTStereoDble[0]));
+        }
+
+        if (pCS->nLenLinearCTStereoCarb > 0)
+        {
             memcpy(pCS->LinearCTStereoCarb, pCS2->LinearCTStereoCarb, pCS->nLenLinearCTStereoCarb * sizeof(pCS->LinearCTStereoCarb[0]));
         }
         memcpy(nCanonRankStereoInv, nCanonRankStereo, num_max * sizeof(nCanonRankStereoInv[0]));
@@ -2451,10 +2420,14 @@ VII. Optimize isotopic stereo descriptors (optimized)
             pCS->nLenLinearCTStereoCarbInv =
             pCS->nLenLinearCTStereoCarb = pCS2->nLenLinearCTIsotopicStereoCarb;
 
-        if (pCS->nLenLinearCTStereoDble > 0 || pCS->nLenLinearCTStereoCarb > 0)
+        /* Copy previous results, the canonical stereo CT. */
+        if (pCS->nLenLinearCTStereoDble > 0)
         {
-            /* copy previous results, the canonical stereo CT */
             memcpy(pCS->LinearCTStereoDble, pCS2->LinearCTIsotopicStereoDble, pCS->nLenLinearCTStereoDble * sizeof(pCS->LinearCTStereoDble[0]));
+        }
+
+        if (pCS->nLenLinearCTStereoCarb > 0)
+        {
             memcpy(pCS->LinearCTStereoCarb, pCS2->LinearCTIsotopicStereoCarb, pCS->nLenLinearCTStereoCarb * sizeof(pCS->LinearCTStereoCarb[0]));
         }
         memcpy(nCanonRankIsotopicStereoInv, nCanonRankIsotopicStereo, num_max * sizeof(nCanonRankIsotopicStereoInv[0]));
