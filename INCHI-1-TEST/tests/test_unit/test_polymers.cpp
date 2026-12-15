@@ -749,8 +749,9 @@ M  END
 }
 
 /*
- * GHI #255: The InChI of a connected copolymer must be invariant
- * under atom, bond and SGroup renumbering and reordering.
+ * GHI #255: Verify invariance under atom, bond and SGroup
+ * renumbering and reordering for an asymmetric connected copolymer.
+ * Symmetric skeletons are addressed separately in GHI #349.
  */
 TEST(test_polymers, test_GHI_255_PermutationInvariance)
 {

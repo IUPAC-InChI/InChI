@@ -488,6 +488,7 @@ def test_ghi_255_legacy_polymer_rejection(run_inchi_exe):
             "-FoldCRU -FrameShift:MoveBrackets",
             id="fold_cru_and_move_brackets",
         ),
+        pytest.param("-LegacyMetalHandling", id="legacy_metal_handling"),
     ],
 )
 def test_ghi_255_cru_editing_options(options, run_inchi_exe):
@@ -509,12 +510,18 @@ def test_ghi_255_cru_editing_options(options, run_inchi_exe):
     )
 
     assert "Unrecognized option" not in forward.log
+    assert "Frame shift analysis failed" not in forward.log, forward.log
     assert "Finished processing 1 structure: 0 errors" in forward.log
 
     if "-FoldCRU" in options:
         assert "CRU folding enabled" in forward.log
 
-    assert parse_inchi_from_executable_output(forward.output) == inchi
+    # Legacy metal handling produces a non-standard InChI prefix.
+    expected_inchi = inchi
+    if "-LegacyMetalHandling" in options.split():
+        expected_inchi = inchi.replace("InChI=1B/", "InChI=1N/", 1)
+
+    assert parse_inchi_from_executable_output(forward.output) == expected_inchi
 
 
 def test_inchi2inchi_enhanced_stereo_keeps_stereo(run_inchi_exe):
