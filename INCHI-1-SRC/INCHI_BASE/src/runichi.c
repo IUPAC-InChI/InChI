@@ -2274,14 +2274,14 @@ int PreprocessPolymerCRUData(struct tagINCHI_CLOCK* ic,
                     }
 
                     /* Skip CRU folding and frame-shift analysis for the entire structure
-                     * when a multi-ended polymer unit is present, as legacy CRU editing
-                     * supports only two-ended units.
+                     * when a multi-ended polymer unit or a COP unit with crossing bonds is present,
+                     * as legacy CRU editing does not support these representations.
                      */
                     for (unit_index = 0; unit_index < orig_inp_data->polymer->n; unit_index++)
                     {
                         const OAD_PolymerUnit* u = orig_inp_data->polymer->units[unit_index];
 
-                        if (u && u->nb > 2)
+                        if (u && (u->nb > 2 || (u->type == POLYMER_STY_COP && u->nb > 0)))
                         {
                             goto exit_function;
                         }
