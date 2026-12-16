@@ -2,14 +2,18 @@
 // https://hub.docker.com/_/python
 {
     "name": "InChI",
-    "image": "python:3.12",
+    "build": {
+        "dockerfile": "../INCHI-1-TEST/Dockerfile",
+        "context": "..",
+        "target": "python_base"
+    },
     "features": {
         "ghcr.io/devcontainers/features/common-utils:2": {
             "installZsh": true,
             "configureZshAsDefaultShell": true,
             "installOhMyZsh": true,
             "installOhMyZshConfig": true,
-            "upgradePackages": true,
+            "upgradePackages": false,
             "username": "automatic",
             "userUid": "automatic",
             "userGid": "automatic"
