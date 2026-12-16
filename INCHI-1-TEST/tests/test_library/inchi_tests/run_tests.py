@@ -70,21 +70,22 @@ def main(test, inchi_lib_path, data_config) -> None:
                         reference_path.name + ".partial"
                     )
                     partial_path.unlink(missing_ok=True)
-                    exit_code = max(
-                        exit_code,
-                        drivers.regression_reference(
-                            sdf_path=sdf_path,
-                            reference_path=partial_path,
-                            consumer_function=partial(
-                                regression_consumer,
-                                inchi_lib_path=inchi_lib_path,
-                                inchi_api_parameters="",
-                            ),
-                            get_molfile_id=get_molfile_id,
-                            number_of_consumer_processes=n_processes,
+                    reference_status = drivers.regression_reference(
+                        sdf_path=sdf_path,
+                        reference_path=partial_path,
+                        consumer_function=partial(
+                            regression_consumer,
+                            inchi_lib_path=inchi_lib_path,
+                            inchi_api_parameters="",
                         ),
+                        get_molfile_id=get_molfile_id,
+                        number_of_consumer_processes=n_processes,
                     )
-                    partial_path.rename(reference_path)
+                    exit_code = max(exit_code, reference_status)
+                    if reference_status == 0:
+                        partial_path.rename(reference_path)
+                    else:
+                        logging.error("Incomplete reference retained at %s", partial_path)
 
                 case "invariance":
                     exit_code = max(
@@ -108,6 +109,7 @@ def main(test, inchi_lib_path, data_config) -> None:
             )
 
         except Exception as exception:
+            exit_code = 1
             logging.error(
                 f"{get_progress(i + 1, n_sdf)}; Aborted {test} on {sdf_path.name} due to {type(exception).__name__}; {exception}."
             )

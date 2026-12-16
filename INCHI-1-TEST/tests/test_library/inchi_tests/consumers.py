@@ -8,6 +8,19 @@ from inchi_tests.inchi_api import (
 )
 
 
+def _get_inchi_key_from_inchi(
+    inchi_lib: ctypes.CDLL, exit_code: int, inchi_string: str, log: str
+) -> tuple[str, str]:
+    if exit_code not in (0, 1):  # 1 signals Warning
+        return log or f"Failed to generate InChI (exit code {exit_code}).", ""
+
+    key_status, key = get_inchi_key_from_inchi(inchi_lib, inchi_string)
+    if key_status != 0:
+        return f"Failed to generate InChI key (exit_code={key_status}).", key
+
+    return "", key
+
+
 def regression_consumer(
     molfile: str,
     get_molfile_id: Callable,
@@ -18,13 +31,16 @@ def regression_consumer(
     exit_code, inchi_string, log, message, aux_info = make_inchi_from_molfile_text(
         inchi_lib, molfile, inchi_api_parameters
     )
-    _, inchi_key = get_inchi_key_from_inchi(inchi_lib, inchi_string)
+    error, inchi_key = _get_inchi_key_from_inchi(
+        inchi_lib, exit_code, inchi_string, log
+    )
 
     return drivers.ConsumerResult(
         molfile_id=get_molfile_id(molfile),
         info=drivers.ConsumerInfo(
             consumer="regression", parameters=inchi_api_parameters
         ),
+        error=error,
         result={
             "inchi": inchi_string,
             "key": inchi_key,
@@ -62,15 +78,11 @@ def invariance_consumer(
         exit_code, inchi_string, log, message, aux_info = make_inchi_from_molfile_text(
             inchi_lib, molfile_permuted, inchi_api_parameters
         )
-        if exit_code not in [0, 1]:  # 1 signals Warning
-            errors.append(
-                log or f"Failed to generate InChI (exit code {exit_code})."
-            )
-            continue
-
-        exit_code, inchi_key = get_inchi_key_from_inchi(inchi_lib, inchi_string)
-        if exit_code != 0:
-            errors.append(f"Failed to generate InChI key (exit_code={exit_code}).")
+        error, inchi_key = _get_inchi_key_from_inchi(
+            inchi_lib, exit_code, inchi_string, log
+        )
+        if error:
+            errors.append(error)
             continue
 
         if (inchi_string not in inchi_string_variants) or (

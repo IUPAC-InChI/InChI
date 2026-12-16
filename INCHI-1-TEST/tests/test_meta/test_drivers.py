@@ -9,7 +9,7 @@ from pathlib import Path
 from functools import partial
 from types import SimpleNamespace
 from unittest.mock import Mock
-from inchi_tests import parse_log
+from inchi_tests import parse_log, run_tests
 from sdf_pipeline import drivers, core
 from consumers import (
     regression_consumer,
@@ -221,7 +221,7 @@ def test_driver_logs_errors_separately_and_parses_only_test_failures(
         message = record.message
         entry = json.loads(message[message.index("{") :])
         assert entry["info"]["consumer"] == "invariance"
-        if message.startswith("error"):
+        if message.startswith("error: {"):
             assert entry["error"] == error
             assert "variants" not in entry
         else:
@@ -272,21 +272,110 @@ def test_driver_error_failure_is_not_reset_by_expected_failure(monkeypatch):
     )
 
 
+@pytest.mark.parametrize("error", ["", "failed"])
+@pytest.mark.parametrize("different", [False, True])
+@pytest.mark.parametrize("expected", [False, True])
+def test_regression_errors_and_differences(
+    tmp_path, monkeypatch, caplog, error, different, expected
+):
+    reference = tmp_path / "reference.sqlite"
+    with sqlite3.connect(reference) as db:
+        db.execute("CREATE TABLE results (molfile_id, result)")
+        db.execute("INSERT INTO results VALUES ('id', ?)", (json.dumps({"exit": 0}),))
+    result = drivers.ConsumerResult(
+        molfile_id="id",
+        info=drivers.ConsumerInfo(consumer="regression"),
+        error=error,
+        result={"exit": int(different)},
+    )
+    monkeypatch.setattr(core, "run", lambda **_: iter([result]))
+    caplog.set_level(logging.INFO, logger="sdf_pipeline")
+    status = drivers.regression(
+        Path("input.sdf.gz"),
+        reference,
+        Mock(),
+        Mock(),
+        expected_failures={"id"} if expected else set(),
+    )
+    assert status == int(bool(error) or (different and not expected))
+    assert len(caplog.messages) == bool(error) + different
+    if error:
+        prefix, payload = caplog.messages[0].split(":", 1)
+        assert prefix == "error"
+        assert payload.startswith(" {")
+        assert json.loads(payload) == {
+            "time": result.time,
+            "molfile_id": "id",
+            "sdf": "input.sdf.gz",
+            "info": result.info.model_dump(),
+            "error": error,
+        }
+    if different:
+        prefix, payload = caplog.messages[-1].split(":", 1)
+        assert prefix == "regression test failed" + (" expectedly" if expected else "")
+        diff = parse_log._build_molfile_log_regression(json.loads(payload))
+        assert diff["current"] == {"exit": 1}
+        assert diff["reference"] == {"exit": 0}
+
+
+def test_reference_publishes_only_successful_files(tmp_path, monkeypatch, caplog):
+    config = SimpleNamespace(
+        name="test",
+        path=tmp_path,
+        sdf_paths=[tmp_path / name for name in ("bad.gz", "good.gz")],
+        molfile_id_getter=Mock(),
+        expected_failures={},
+    )
+    good = drivers.ConsumerResult(
+        molfile_id="ok", info=drivers.ConsumerInfo(consumer="regression"), result={}
+    )
+    bad = good.model_copy(update={"molfile_id": "bad", "error": "failed"})
+    monkeypatch.setattr(core, "run", Mock(side_effect=[[bad, good], [good]]))
+    caplog.set_level(logging.INFO, logger="sdf_pipeline")
+    with pytest.raises(SystemExit) as exc:
+        run_tests.main("regression-reference", "lib", config)
+    assert exc.value.code == 1
+    assert (tmp_path / "good.regression_reference.sqlite").is_file()
+    assert not (tmp_path / "bad.regression_reference.sqlite").exists()
+    partial_db = tmp_path / "bad.regression_reference.sqlite.partial"
+    assert partial_db.is_file()
+    with sqlite3.connect(partial_db) as db:
+        assert set(db.execute("SELECT molfile_id FROM results")) == {("bad",), ("ok",)}
+    assert any(m.startswith("error:") and "failed" in m for m in caplog.messages)
+
+
+@pytest.mark.parametrize(
+    "driver", [drivers.invariance, drivers.regression, drivers.regression_reference]
+)
 def test_driver_timeout_is_logged_as_consumer_error_and_fails(
-    monkeypatch, caplog, tmp_path
+    monkeypatch, caplog, tmp_path, driver
 ):
     timeout = drivers.core.TimedOut(molfile_id="id", seconds=60.04)
     monkeypatch.setattr(drivers.core, "run", lambda **_: iter([timeout]))
     caplog.set_level(logging.INFO, logger="sdf_pipeline")
     sdf_path = tmp_path / "input.sdf.gz"
 
-    exit_code = drivers.invariance(sdf_path, Mock(), Mock(), expected_failures={"id"})
+    kwargs = {}
+    if driver != drivers.invariance:
+        reference = tmp_path / "reference.sqlite"
+        kwargs["reference_path"] = reference
+        if driver == drivers.regression:
+            with sqlite3.connect(reference) as db:
+                db.execute("CREATE TABLE results (molfile_id)")
+                db.execute("INSERT INTO results VALUES ('id')")
+    if driver != drivers.regression_reference:
+        kwargs["expected_failures"] = {"id"}
+    exit_code = driver(
+        sdf_path, consumer_function=Mock(), get_molfile_id=Mock(), **kwargs
+    )
 
     assert exit_code == 1
     assert len(caplog.records) == 1
     message = caplog.records[0].message
-    assert message.startswith("error:")
-    entry = json.loads(message[message.index("{") :])
+    prefix, payload = message.split(":", 1)
+    assert prefix == "error"
+    entry = json.loads(payload)
+    assert payload.startswith(" {")
     assert entry["molfile_id"] == "id"
     assert entry["sdf"] == "input.sdf.gz"
     assert entry["error"] == "Timed out after 60.0 seconds."

@@ -153,14 +153,21 @@ The 2nd run results in a regression, since the output no longer matches the refe
 
 <img src="tests/test_library/regression.svg" alt="schematic" width="400"/>
 
+InChI or InChIKey generation errors and timeouts are logged and result in a nonzero exit status, even for expected test failures.
+
 #### Compute references
 
 ```Shell
-python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=regression_reference --lib-path=<path/to/inchi/library> --data-config=INCHI-1-TEST/tests/test_library/config/config_<dataset>.py
+python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=regression-reference --lib-path=<path/to/inchi/library> --data-config=INCHI-1-TEST/tests/test_library/config/config_<dataset>.py
 ```
 
 uses `<path/to/inchi/library>` to generate an `<SDF>.regression_reference.sqlite` file for each SDF under `INCHI-1-TEST/tests/test_library/data/<dataset>`.
 The `sqlite` file contains a table with the results for each molfile.
+
+Each `sqlite` file is first written as `<SDF>.regression_reference.sqlite.partial` and renamed only if every molfile in the SDF was processed without errors or timeouts.
+Otherwise, the errors and timeouts are logged, the `.partial` file is kept for inspection, the remaining SDFs are still processed, and the run exits with a nonzero status.
+Inspect the affected `.partial` file and log before retrying: the next run replaces that `.partial` file.
+Note that a molfile that deterministically errors or times out prevents the reference for its SDF from being published.
 
 #### Run tests against the references
 
@@ -170,7 +177,7 @@ python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=regressio
 
 uses `<path/to/inchi/library>` to compute the results (e.g., InChI strings and keys) for each molfile in each SDF under `INCHI-1-TEST/tests/test_library/data/<dataset>`.
 Those results are compared with the corresponding reference.
-Failed comparisons are logged to `<datetime>.regression_<dataset>.log` (where `<datetime>` reflects the start of the test run).
+Failed comparisons are logged to `<datetime>_regression_<dataset>.log` (where `<datetime>` reflects the start of the test run).
 
 To convince yourself that the tests fail once a regression has been introduced,
 change `INCHI_NAME` in `INCHI-1-SRC/INCHI_BASE/src/mode.h` and re-run the tests.
@@ -181,10 +188,11 @@ The tests should now fail and indicate that the difference between the reference
 `sdf_pipeline.core.run` stops a consumer that spends more than
 `timeout_seconds_per_molfile` seconds (default 60) on one molfile, reports the
 molfile as timed out, and starts a new consumer for the rest of the SDF. The
-regression and invariance tests log the molfile as `timed out`. In invariance, a
-timeout is logged as a consumer error and always fails the run (timeouts are not
-covered by `expected_failures["invariance"]`). The reference run stores a row
-with `timeout_seconds` instead of a result.
+regression, regression-reference, and invariance tests log a timeout as an error
+(`error: {..., "error": "Timed out after <seconds> seconds."}`) that always fails
+the run (timeouts are not covered by `expected_failures`). The reference run
+stores a row with `timeout_seconds` instead of a result in the `.partial` file,
+which is therefore not published as a reference.
 
 To find the molfile in an SDF that crashes the library or exceeds a time limit,
 run
