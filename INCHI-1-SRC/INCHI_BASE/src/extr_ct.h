@@ -248,6 +248,7 @@ typedef struct tagAtom
 #define AMBIGUOUS_STEREO_ATOM_ISO  8
 #define AMBIGUOUS_STEREO_BOND_ISO  16
 #define AMBIGUOUS_STEREO_ERROR     32
+#define IMPOSSIBLE_RING_STEREO     64 /* in/out bridgehead or trans fusion that cannot exist */
 
 
 #define MIN_DOT_PROD 50          /* min value of at->stereo_bond_z_prod[i] to define parity */

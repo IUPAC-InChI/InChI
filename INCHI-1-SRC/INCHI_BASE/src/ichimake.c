@@ -5004,7 +5004,7 @@ int FillOutCanonInfAtom(struct tagCANON_GLOBALS* pCG,
                 str[len++] = ')';
                 str[len] = '\0';
                 /*  mark ambuguous stereo center */
-                if (norm_at[j].bAmbiguousStereo && (c == '+' || c == '-' || c == '?') && str[0] != '!' &&
+                if ((norm_at[j].bAmbiguousStereo & ~IMPOSSIBLE_RING_STEREO) && (c == '+' || c == '-' || c == '?') && str[0] != '!' &&
                     len + 1 < (int)sizeof(inf_norm_at[0].at_string))
                 {
                     memmove(str + 1, str, (long long)len + 1); /* djb-rwth: cast operator added */
@@ -5030,7 +5030,7 @@ int FillOutCanonInfAtom(struct tagCANON_GLOBALS* pCG,
             c = c == 1 ? '-' : c == 2 ? '+' : c == 3 ? 'u' : c == 4 ? '?' : '*';
 
             /*  mark ambuguous stereo bond atom(s) */
-            if (norm_at[j].bAmbiguousStereo && (c == '+' || c == '-') &&
+            if ((norm_at[j].bAmbiguousStereo & ~IMPOSSIBLE_RING_STEREO) && (c == '+' || c == '-') &&
                 (len = strlen(str = inf_norm_at[j].at_string) + 1) < (int)sizeof(inf_norm_at[0].at_string) &&
                 str[0] != '!')
             {
@@ -5039,7 +5039,7 @@ int FillOutCanonInfAtom(struct tagCANON_GLOBALS* pCG,
                 bAmbiguousStereoBond++;
             }
 
-            if (norm_at[k].bAmbiguousStereo && (c == '+' || c == '-') &&
+            if ((norm_at[k].bAmbiguousStereo & ~IMPOSSIBLE_RING_STEREO) && (c == '+' || c == '-') &&
                 (len = strlen(str = inf_norm_at[k].at_string) + 1) < (int)sizeof(inf_norm_at[0].at_string) &&
                 str[0] != '!')
             {
@@ -5627,7 +5627,7 @@ int FillOutOneCanonInfAtom(struct tagCANON_GLOBALS* pCG,
                 str[len++] = ')';
                 str[len] = '\0';
                 /*  mark ambuguous stereo center */
-                if (norm_at[j].bAmbiguousStereo && (c == '+' || c == '-' || c == '?') && str[0] != '!' &&
+                if ((norm_at[j].bAmbiguousStereo & ~IMPOSSIBLE_RING_STEREO) && (c == '+' || c == '-' || c == '?') && str[0] != '!' &&
                     len + 1 < (int)sizeof(inf_norm_at[0].at_string))
                 {
                     memmove(str + 1, str, (long long)len + 1); /* djb-rwth: cast operator added */
@@ -5653,7 +5653,7 @@ int FillOutOneCanonInfAtom(struct tagCANON_GLOBALS* pCG,
             c = c == 1 ? '-' : c == 2 ? '+' : c == 3 ? 'u' : c == 4 ? '?' : '*';
 
             /*  mark ambuguous stereo bond atom(s) */
-            if (norm_at[j].bAmbiguousStereo && (c == '+' || c == '-') &&
+            if ((norm_at[j].bAmbiguousStereo & ~IMPOSSIBLE_RING_STEREO) && (c == '+' || c == '-') &&
                 (len = strlen(str = inf_norm_at[j].at_string) + 1) < (int)sizeof(inf_norm_at[0].at_string) &&
                 str[0] != '!')
             {
@@ -5661,7 +5661,7 @@ int FillOutOneCanonInfAtom(struct tagCANON_GLOBALS* pCG,
                 str[0] = '!'; /* output the atom in red color */
                 bAmbiguousStereoBond++;
             }
-            if (norm_at[k].bAmbiguousStereo && (c == '+' || c == '-') &&
+            if ((norm_at[k].bAmbiguousStereo & ~IMPOSSIBLE_RING_STEREO) && (c == '+' || c == '-') &&
                 (len = strlen(str = inf_norm_at[k].at_string) + 1) < (int)sizeof(inf_norm_at[0].at_string) &&
                 str[0] != '!')
             {
