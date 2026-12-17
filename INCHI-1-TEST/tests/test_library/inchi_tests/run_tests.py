@@ -34,15 +34,25 @@ def main(test, inchi_lib_path, data_config) -> None:
 
     for i, sdf_path in enumerate(sdf_paths):
         try:
+            reference_path = data_path / f"{sdf_path.stem}.regression_reference.sqlite"
+            has_reference = (
+                test in ("regression", "regression-reference")
+                and reference_path.is_file()
+                and reference_path.stat().st_size > 0
+            )
+
             match test:
                 case "regression":
+                    if not has_reference:
+                        raise FileNotFoundError(
+                            f"Missing or empty reference: {reference_path}. "
+                            "Run regression-reference first."
+                        )
                     exit_code = max(
                         exit_code,
                         drivers.regression(
                             sdf_path=sdf_path,
-                            reference_path=data_path.joinpath(
-                                f"{sdf_path.stem}.regression_reference.sqlite"
-                            ),
+                            reference_path=reference_path,
                             consumer_function=partial(
                                 regression_consumer,
                                 inchi_lib_path=inchi_lib_path,
@@ -55,10 +65,7 @@ def main(test, inchi_lib_path, data_config) -> None:
                     )
 
                 case "regression-reference":
-                    reference_path = data_path.joinpath(
-                        f"{sdf_path.stem}.regression_reference.sqlite"
-                    )
-                    if reference_path.exists():
+                    if has_reference:
                         logging.info(f"Not re-computing reference for {sdf_path.name}.")
 
                         continue
@@ -70,21 +77,19 @@ def main(test, inchi_lib_path, data_config) -> None:
                         reference_path.name + ".partial"
                     )
                     partial_path.unlink(missing_ok=True)
-                    exit_code = max(
-                        exit_code,
-                        drivers.regression_reference(
-                            sdf_path=sdf_path,
-                            reference_path=partial_path,
-                            consumer_function=partial(
-                                regression_consumer,
-                                inchi_lib_path=inchi_lib_path,
-                                inchi_api_parameters="",
-                            ),
-                            get_molfile_id=get_molfile_id,
-                            number_of_consumer_processes=n_processes,
+                    reference_status = drivers.regression_reference(
+                        sdf_path=sdf_path,
+                        reference_path=partial_path,
+                        consumer_function=partial(
+                            regression_consumer,
+                            inchi_lib_path=inchi_lib_path,
+                            inchi_api_parameters="",
                         ),
+                        get_molfile_id=get_molfile_id,
+                        number_of_consumer_processes=n_processes,
                     )
-                    partial_path.rename(reference_path)
+                    exit_code = max(exit_code, reference_status)
+                    partial_path.replace(reference_path)
 
                 case "invariance":
                     exit_code = max(
@@ -108,6 +113,7 @@ def main(test, inchi_lib_path, data_config) -> None:
             )
 
         except Exception as exception:
+            exit_code = 1
             logging.error(
                 f"{get_progress(i + 1, n_sdf)}; Aborted {test} on {sdf_path.name} due to {type(exception).__name__}; {exception}."
             )

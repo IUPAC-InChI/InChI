@@ -134,14 +134,12 @@ python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=invarianc
 
 uses `<path/to/inchi/library>` to compute the InChI output for multiple permutations of each molfile in each SDF under `<dataset>`.
 If not all permutations produce the same InChI output,
-a test failure is logged under `<datetime>.invariance_<dataset>.log`
+a test failure is logged under `<datetime>_invariance_<dataset>.log`
 (where `<datetime>` reflects the start of the test run).
 
 The invariance tests distinguish errors and test failures.
-Errors in molfile-permutation, InChI-or InChI key generation, or timeouts are logged and result in an exit code 1 but they aren't logged as a test failure.
-Test failures (more than one distinct InChI string or key) also result in an exit code 1 and are explicitly logged as failures.
-That is, both errors and failures fail the CI, but only failures count towards the success of the invariance test.
-A dataset's `expected_failures["invariance"]` apply only to test failures, not to errors.
+Molfile permutation errors, InChI or InChIKey generation errors, and timeouts are logged separately from test failures (more than one distinct InChI string or key).
+All cause exit code 1 unless the molfile ID is listed in the dataset's `expected_failures["invariance"]`.
 
 ### Regression tests
 
@@ -153,14 +151,23 @@ The 2nd run results in a regression, since the output no longer matches the refe
 
 <img src="tests/test_library/regression.svg" alt="schematic" width="400"/>
 
+Regression tests log result differences, InChI or InChIKey generation errors, and timeouts.
+All cause exit code 1 unless the molfile ID is listed in the dataset's `expected_failures["regression"]`.
+
 #### Compute references
 
 ```Shell
-python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=regression_reference --lib-path=<path/to/inchi/library> --data-config=INCHI-1-TEST/tests/test_library/config/config_<dataset>.py
+python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=regression-reference --lib-path=<path/to/inchi/library> --data-config=INCHI-1-TEST/tests/test_library/config/config_<dataset>.py
 ```
 
 uses `<path/to/inchi/library>` to generate an `<SDF>.regression_reference.sqlite` file for each SDF under `INCHI-1-TEST/tests/test_library/data/<dataset>`.
 The `sqlite` file contains a table with the results for each molfile.
+
+Each `sqlite` file is first written as `<SDF>.regression_reference.sqlite.partial` and renamed once processing of the SDF finishes.
+Molfile errors and timeouts are logged and cause `regression-reference` to exit 1, but the published reference includes those rows.
+If processing aborts, the incomplete reference is not published. The next run replaces the `.partial` file.
+If a reference is missing or empty, `regression` reports an error without creating a database.
+Run `regression-reference` again to rebuild missing or empty references.
 
 #### Run tests against the references
 
@@ -170,7 +177,7 @@ python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=regressio
 
 uses `<path/to/inchi/library>` to compute the results (e.g., InChI strings and keys) for each molfile in each SDF under `INCHI-1-TEST/tests/test_library/data/<dataset>`.
 Those results are compared with the corresponding reference.
-Failed comparisons are logged to `<datetime>.regression_<dataset>.log` (where `<datetime>` reflects the start of the test run).
+Failed comparisons are logged to `<datetime>_regression_<dataset>.log` (where `<datetime>` reflects the start of the test run).
 
 To convince yourself that the tests fail once a regression has been introduced,
 change `INCHI_NAME` in `INCHI-1-SRC/INCHI_BASE/src/mode.h` and re-run the tests.
@@ -181,10 +188,10 @@ The tests should now fail and indicate that the difference between the reference
 `sdf_pipeline.core.run` stops a consumer that spends more than
 `timeout_seconds_per_molfile` seconds (default 60) on one molfile, reports the
 molfile as timed out, and starts a new consumer for the rest of the SDF. The
-regression and invariance tests log the molfile as `timed out`. In invariance, a
-timeout is logged as a consumer error and always fails the run (timeouts are not
-covered by `expected_failures["invariance"]`). The reference run stores a row
-with `timeout_seconds` instead of a result.
+regression, regression-reference, and invariance tests log a timeout as an error
+(`error: {..., "error": "Timed out after <seconds> seconds."}`).
+Unlike regression and invariance tests, `regression-reference` always exits 1 on a timeout. The reference run
+stores a row with `timeout_seconds` instead of a result in the published reference.
 
 To find the molfile in an SDF that crashes the library or exceeds a time limit,
 run

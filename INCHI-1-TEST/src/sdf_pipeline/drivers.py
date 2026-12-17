@@ -35,9 +35,28 @@ class ConsumerResult(BaseModel):
 
 
 def _log_timeout(timed_out: core.TimedOut, sdf_path: Path):
-    logger.info(
-        f"Molfile ID {timed_out.molfile_id} from {sdf_path.name} timed out after {round(timed_out.seconds, 1)}"
+    log_entry = json.dumps(
+        {
+            "molfile_id": timed_out.molfile_id,
+            "sdf": sdf_path.name,
+            "error": f"Timed out after {round(timed_out.seconds, 1)} seconds.",
+        }
     )
+    logger.info(f"error: {log_entry}")
+
+
+def _get_metadata(result: ConsumerResult, sdf_path: Path) -> dict[str, Any]:
+    return {
+        "time": result.time,
+        "molfile_id": result.molfile_id,
+        "sdf": sdf_path.name,
+        "info": result.info.model_dump(),
+    }
+
+
+def _log_error(result: ConsumerResult, sdf_path: Path) -> None:
+    log_entry = json.dumps({**_get_metadata(result, sdf_path), "error": result.error})
+    logger.info(f"error: {log_entry}")
 
 
 def regression(
@@ -48,7 +67,8 @@ def regression(
     number_of_consumer_processes: int = 8,
     expected_failures: set[str] = set(),
 ) -> int:
-    with sqlite3.connect(reference_path) as reference_db:
+    reference_uri = reference_path.absolute().as_uri() + "?mode=ro"
+    with sqlite3.connect(reference_uri, uri=True) as reference_db:
         exit_code = 0
         processed_molfile_ids = set()
 
@@ -58,16 +78,22 @@ def regression(
             number_of_consumer_processes=number_of_consumer_processes,
             get_molfile_id=get_molfile_id,
         ):
+            molfile_id = consumer_result.molfile_id
+            expected_failure = molfile_id in expected_failures
             if isinstance(consumer_result, core.TimedOut):
+                if not expected_failure:
+                    exit_code = 1
                 _log_timeout(consumer_result, sdf_path)
-                processed_molfile_ids.add(consumer_result.molfile_id)
+                processed_molfile_ids.add(molfile_id)
                 continue
 
-            molfile_id = consumer_result.molfile_id
             assert molfile_id not in processed_molfile_ids, (
                 f"Molfile ID {molfile_id} has been processed multiple times."
             )
             processed_molfile_ids.add(molfile_id)
+
+            if consumer_result.error:
+                _log_error(consumer_result, sdf_path)
 
             reference_query = reference_db.execute(
                 "SELECT result FROM results WHERE molfile_id = ?",
@@ -79,19 +105,13 @@ def regression(
             reference_result = reference_query[0]
 
             current_result = json.dumps(consumer_result.result)
-            if current_result != reference_result:
-                expected_failure = molfile_id in expected_failures
-                # Never reset the exit code: once an unexpected failure has
-                # occurred the run must fail, regardless of any later expected
-                # failures.
-                if not expected_failure:
-                    exit_code = 1
+            test_failure = current_result != reference_result
+            if (consumer_result.error or test_failure) and not expected_failure:
+                exit_code = 1
+            if test_failure:
                 log_entry = json.dumps(
                     {
-                        "time": consumer_result.time,
-                        "molfile_id": molfile_id,
-                        "sdf": sdf_path.name,
-                        "info": dict(consumer_result.info),
+                        **_get_metadata(consumer_result, sdf_path),
                         "diff": {
                             "current": current_result,
                             "reference": reference_result,
@@ -128,6 +148,7 @@ def regression_reference(
     get_molfile_id: Callable,
     number_of_consumer_processes: int = 8,
 ) -> int:
+    exit_code = 0
     with sqlite3.connect(reference_path) as reference_db:
         reference_db.execute(
             "CREATE TABLE IF NOT EXISTS results (molfile_id UNIQUE, time, info, result)"
@@ -140,14 +161,9 @@ def regression_reference(
             get_molfile_id=get_molfile_id,
         ):
             if isinstance(consumer_result, core.TimedOut):
-                # Stored as a row so that the reference contains every molfile
-                # ID. Without it, every later regression run fails with
-                # "Reference contains molfile IDs that haven't been processed",
-                # which does not say why.
-                logger.info(
-                    f"reference timed out: molfile ID {consumer_result.molfile_id} "
-                    f"from {sdf_path.name} after {consumer_result.seconds:.0f}s."
-                )
+                exit_code = 1
+                _log_timeout(consumer_result, sdf_path)
+                # Keep the timed-out ID in the reference.
                 reference_db.execute(
                     "INSERT INTO results VALUES (:molfile_id, :time, :info, :result)",
                     {
@@ -160,6 +176,10 @@ def regression_reference(
                     },
                 )
                 continue
+
+            if consumer_result.error:
+                exit_code = 1
+                _log_error(consumer_result, sdf_path)
 
             reference_db.execute(
                 "INSERT INTO results VALUES (:molfile_id, :time, :info, :result)",
@@ -177,7 +197,7 @@ def regression_reference(
 
     reference_db.close()
 
-    return 0
+    return exit_code
 
 
 def invariance(
@@ -195,41 +215,26 @@ def invariance(
         number_of_consumer_processes=number_of_consumer_processes,
         get_molfile_id=get_molfile_id,
     ):
-        if isinstance(consumer_result, core.TimedOut):
-            exit_code = 1
-            log_entry = json.dumps(
-                {
-                    "molfile_id": consumer_result.molfile_id,
-                    "sdf": sdf_path.name,
-                    "error": f"Timed out after {round(consumer_result.seconds, 1)} seconds.",
-                }
-            )
-            logger.info(f"error: {log_entry}")
-            continue
-
-        n_variants = len(consumer_result.result["variants"])
-        if n_variants <= 1 and not consumer_result.error:
-            continue
-
-        test_failure = n_variants > 1
         expected_failure = consumer_result.molfile_id in expected_failures
-
-        metadata = {
-            "time": consumer_result.time,
-            "molfile_id": consumer_result.molfile_id,
-            "sdf": sdf_path.name,
-            "info": dict(consumer_result.info),
-        }
-        if consumer_result.error:
-            exit_code = 1
-            log_entry = json.dumps({**metadata, "error": consumer_result.error})
-            logger.info(f"error:{log_entry}")
-
-        if test_failure:
+        if isinstance(consumer_result, core.TimedOut):
             if not expected_failure:
                 exit_code = 1
+            _log_timeout(consumer_result, sdf_path)
+            continue
+
+        test_failure = len(consumer_result.result["variants"]) > 1
+        if (consumer_result.error or test_failure) and not expected_failure:
+            exit_code = 1
+
+        if consumer_result.error:
+            _log_error(consumer_result, sdf_path)
+
+        if test_failure:
             log_entry = json.dumps(
-                {**metadata, "variants": consumer_result.result["variants"]}
+                {
+                    **_get_metadata(consumer_result, sdf_path),
+                    "variants": consumer_result.result["variants"],
+                }
             )
             logger.info(
                 f"invariance test failed{' expectedly' if expected_failure else ''}:{log_entry}"

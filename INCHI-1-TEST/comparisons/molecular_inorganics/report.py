@@ -47,7 +47,10 @@ ABORTED = "Aborted "
 # Only the record line: sdf_pipeline also logs an `ERROR:...timed out after`
 # line for the same molfile when it replaces the consumer.
 TIMED_OUT = "INFO:sdf_pipeline:timed out"
-REFERENCE_TIMED_OUT = "sdf_pipeline:reference timed out"
+# Run A uses the shared driver's JSON error records. Older logs used a dedicated label.
+REFERENCE_TIMED_OUT = re.compile(
+    r'sdf_pipeline:(?:reference timed out|error:\s*\{.*"error":\s*"Timed out after \d+(?:\.\d+)? seconds\.")'
+)
 
 
 def load_classifications(path: Path) -> list[dict]:
@@ -97,9 +100,11 @@ def run_duration(log_path: Path) -> float | None:
     return (last - first).total_seconds()
 
 
-def count_log_lines(log_path: Path, needle: str) -> int | None:
+def count_log_lines(log_path: Path, needle: str | re.Pattern[str]) -> int | None:
     try:
         with open(log_path, encoding="utf-8") as log_file:
+            if isinstance(needle, re.Pattern):
+                return sum(needle.search(line) is not None for line in log_file)
             return sum(needle in line for line in log_file)
     except FileNotFoundError:
         return None
