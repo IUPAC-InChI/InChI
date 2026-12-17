@@ -318,7 +318,7 @@ def test_regression_errors_and_differences(
         assert diff["reference"] == {"exit": 0}
 
 
-def test_reference_publishes_only_successful_files(tmp_path, monkeypatch, caplog):
+def test_reference_publishes_despite_errors_and_timeouts(tmp_path, monkeypatch, caplog):
     config = SimpleNamespace(
         name="test",
         path=tmp_path,
@@ -330,18 +330,22 @@ def test_reference_publishes_only_successful_files(tmp_path, monkeypatch, caplog
         molfile_id="ok", info=drivers.ConsumerInfo(consumer="regression"), result={}
     )
     bad = good.model_copy(update={"molfile_id": "bad", "error": "failed"})
-    monkeypatch.setattr(core, "run", Mock(side_effect=[[bad, good], [good]]))
+    timeout = core.TimedOut(molfile_id="slow", seconds=60)
+    monkeypatch.setattr(core, "run", Mock(side_effect=[[bad, timeout, good], [good]]))
     caplog.set_level(logging.INFO, logger="sdf_pipeline")
     with pytest.raises(SystemExit) as exc:
         run_tests.main("regression-reference", "lib", config)
     assert exc.value.code == 1
     assert (tmp_path / "good.regression_reference.sqlite").is_file()
-    assert not (tmp_path / "bad.regression_reference.sqlite").exists()
-    partial_db = tmp_path / "bad.regression_reference.sqlite.partial"
-    assert partial_db.is_file()
-    with sqlite3.connect(partial_db) as db:
-        assert set(db.execute("SELECT molfile_id FROM results")) == {("bad",), ("ok",)}
+    reference = tmp_path / "bad.regression_reference.sqlite"
+    assert reference.is_file()
+    assert not (tmp_path / "bad.regression_reference.sqlite.partial").exists()
+    with sqlite3.connect(reference) as db:
+        rows = dict(db.execute("SELECT molfile_id, result FROM results"))
+    assert set(rows) == {"bad", "slow", "ok"}
+    assert json.loads(rows["slow"]) == {"timeout_seconds": 60}
     assert any(m.startswith("error:") and "failed" in m for m in caplog.messages)
+    assert any(m.startswith("error:") and "Timed out" in m for m in caplog.messages)
 
 
 @pytest.mark.parametrize(

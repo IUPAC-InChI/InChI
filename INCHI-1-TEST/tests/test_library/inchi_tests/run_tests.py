@@ -82,10 +82,7 @@ def main(test, inchi_lib_path, data_config) -> None:
                         number_of_consumer_processes=n_processes,
                     )
                     exit_code = max(exit_code, reference_status)
-                    if reference_status == 0:
-                        partial_path.rename(reference_path)
-                    else:
-                        logging.error("Incomplete reference retained at %s", partial_path)
+                    partial_path.rename(reference_path)
 
                 case "invariance":
                     exit_code = max(

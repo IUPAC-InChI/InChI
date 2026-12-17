@@ -164,7 +164,7 @@ def regression_reference(
             if isinstance(consumer_result, core.TimedOut):
                 exit_code = 1
                 _log_timeout(consumer_result, sdf_path)
-                # Keep the timed-out ID in the partial reference for inspection.
+                # Keep the timed-out ID in the reference.
                 reference_db.execute(
                     "INSERT INTO results VALUES (:molfile_id, :time, :info, :result)",
                     {

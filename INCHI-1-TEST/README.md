@@ -164,10 +164,9 @@ python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=regressio
 uses `<path/to/inchi/library>` to generate an `<SDF>.regression_reference.sqlite` file for each SDF under `INCHI-1-TEST/tests/test_library/data/<dataset>`.
 The `sqlite` file contains a table with the results for each molfile.
 
-Each `sqlite` file is first written as `<SDF>.regression_reference.sqlite.partial` and renamed only if every molfile in the SDF was processed without errors or timeouts.
-Otherwise, the errors and timeouts are logged, the `.partial` file is kept for inspection, the remaining SDFs are still processed, and the run exits with a nonzero status.
-Inspect the affected `.partial` file and log before retrying: the next run replaces that `.partial` file.
-Note that a molfile that deterministically errors or times out prevents the reference for its SDF from being published.
+Each `sqlite` file is first written as `<SDF>.regression_reference.sqlite.partial` and renamed once processing of the SDF finishes.
+Molfile errors and timeouts are logged and cause `regression-reference` to exit 1, but the published reference includes those rows.
+If processing aborts, the incomplete reference is not published. The next run replaces the `.partial` file.
 
 #### Run tests against the references
 
@@ -191,8 +190,7 @@ molfile as timed out, and starts a new consumer for the rest of the SDF. The
 regression, regression-reference, and invariance tests log a timeout as an error
 (`error: {..., "error": "Timed out after <seconds> seconds."}`) that always fails
 the run (timeouts are not covered by `expected_failures`). The reference run
-stores a row with `timeout_seconds` instead of a result in the `.partial` file,
-which is therefore not published as a reference.
+stores a row with `timeout_seconds` instead of a result in the published reference.
 
 To find the molfile in an SDF that crashes the library or exceeds a time limit,
 run
