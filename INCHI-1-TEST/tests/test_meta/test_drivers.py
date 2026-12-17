@@ -214,7 +214,7 @@ def test_driver_logs_errors_separately_and_parses_only_test_failures(
     )
 
     test_failure = len(variants) > 1
-    assert exit_code == int(bool(error) or (test_failure and not expected))
+    assert exit_code == int((bool(error) or test_failure) and not expected)
     assert len(caplog.records) == int(bool(error)) + int(test_failure)
     suffix = " expectedly" if expected else ""
     for record in caplog.records:
@@ -297,7 +297,7 @@ def test_regression_errors_and_differences(
         Mock(),
         expected_failures={"id"} if expected else set(),
     )
-    assert status == int(bool(error) or (different and not expected))
+    assert status == int((bool(error) or different) and not expected)
     assert len(caplog.messages) == bool(error) + different
     if error:
         prefix, payload = caplog.messages[0].split(":", 1)
@@ -349,10 +349,17 @@ def test_reference_publishes_despite_errors_and_timeouts(tmp_path, monkeypatch, 
 
 
 @pytest.mark.parametrize(
-    "driver", [drivers.invariance, drivers.regression, drivers.regression_reference]
+    "driver,expected_failures,status",
+    [
+        (drivers.invariance, set(), 1),
+        (drivers.invariance, {"id"}, 0),
+        (drivers.regression, set(), 1),
+        (drivers.regression, {"id"}, 0),
+        (drivers.regression_reference, None, 1),
+    ],
 )
-def test_driver_timeout_is_logged_as_consumer_error_and_fails(
-    monkeypatch, caplog, tmp_path, driver
+def test_driver_timeout_is_logged_as_consumer_error(
+    monkeypatch, caplog, tmp_path, driver, expected_failures, status
 ):
     timeout = drivers.core.TimedOut(molfile_id="id", seconds=60.04)
     monkeypatch.setattr(drivers.core, "run", lambda **_: iter([timeout]))
@@ -367,13 +374,13 @@ def test_driver_timeout_is_logged_as_consumer_error_and_fails(
             with sqlite3.connect(reference) as db:
                 db.execute("CREATE TABLE results (molfile_id)")
                 db.execute("INSERT INTO results VALUES ('id')")
-    if driver != drivers.regression_reference:
-        kwargs["expected_failures"] = {"id"}
+    if expected_failures is not None:
+        kwargs["expected_failures"] = expected_failures
     exit_code = driver(
         sdf_path, consumer_function=Mock(), get_molfile_id=Mock(), **kwargs
     )
 
-    assert exit_code == 1
+    assert exit_code == status
     assert len(caplog.records) == 1
     message = caplog.records[0].message
     prefix, payload = message.split(":", 1)

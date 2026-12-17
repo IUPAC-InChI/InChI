@@ -138,10 +138,8 @@ a test failure is logged under `<datetime>.invariance_<dataset>.log`
 (where `<datetime>` reflects the start of the test run).
 
 The invariance tests distinguish errors and test failures.
-Errors in molfile-permutation, InChI-or InChI key generation, or timeouts are logged and result in an exit code 1 but they aren't logged as a test failure.
-Test failures (more than one distinct InChI string or key) also result in an exit code 1 and are explicitly logged as failures.
-That is, both errors and failures fail the CI, but only failures count towards the success of the invariance test.
-A dataset's `expected_failures["invariance"]` apply only to test failures, not to errors.
+Molfile permutation errors, InChI or InChIKey generation errors, and timeouts are logged separately from test failures (more than one distinct InChI string or key).
+All cause exit code 1 unless the molfile ID is listed in the dataset's `expected_failures["invariance"]`.
 
 ### Regression tests
 
@@ -153,7 +151,8 @@ The 2nd run results in a regression, since the output no longer matches the refe
 
 <img src="tests/test_library/regression.svg" alt="schematic" width="400"/>
 
-InChI or InChIKey generation errors and timeouts are logged and result in a nonzero exit status, even for expected test failures.
+Regression tests log result differences, InChI or InChIKey generation errors, and timeouts.
+All cause exit code 1 unless the molfile ID is listed in the dataset's `expected_failures["regression"]`.
 
 #### Compute references
 
@@ -188,8 +187,8 @@ The tests should now fail and indicate that the difference between the reference
 `timeout_seconds_per_molfile` seconds (default 60) on one molfile, reports the
 molfile as timed out, and starts a new consumer for the rest of the SDF. The
 regression, regression-reference, and invariance tests log a timeout as an error
-(`error: {..., "error": "Timed out after <seconds> seconds."}`) that always fails
-the run (timeouts are not covered by `expected_failures`). The reference run
+(`error: {..., "error": "Timed out after <seconds> seconds."}`).
+Unlike regression and invariance tests, `regression-reference` always exits 1 on a timeout. The reference run
 stores a row with `timeout_seconds` instead of a result in the published reference.
 
 To find the molfile in an SDF that crashes the library or exceeds a time limit,

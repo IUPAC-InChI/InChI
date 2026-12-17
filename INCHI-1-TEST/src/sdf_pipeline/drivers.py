@@ -77,20 +77,21 @@ def regression(
             number_of_consumer_processes=number_of_consumer_processes,
             get_molfile_id=get_molfile_id,
         ):
+            molfile_id = consumer_result.molfile_id
+            expected_failure = molfile_id in expected_failures
             if isinstance(consumer_result, core.TimedOut):
-                exit_code = 1
+                if not expected_failure:
+                    exit_code = 1
                 _log_timeout(consumer_result, sdf_path)
-                processed_molfile_ids.add(consumer_result.molfile_id)
+                processed_molfile_ids.add(molfile_id)
                 continue
 
-            molfile_id = consumer_result.molfile_id
             assert molfile_id not in processed_molfile_ids, (
                 f"Molfile ID {molfile_id} has been processed multiple times."
             )
             processed_molfile_ids.add(molfile_id)
 
             if consumer_result.error:
-                exit_code = 1
                 _log_error(consumer_result, sdf_path)
 
             reference_query = reference_db.execute(
@@ -103,13 +104,10 @@ def regression(
             reference_result = reference_query[0]
 
             current_result = json.dumps(consumer_result.result)
-            if current_result != reference_result:
-                expected_failure = molfile_id in expected_failures
-                # Never reset the exit code: once an unexpected failure has
-                # occurred the run must fail, regardless of any later expected
-                # failures.
-                if not expected_failure:
-                    exit_code = 1
+            test_failure = current_result != reference_result
+            if (consumer_result.error or test_failure) and not expected_failure:
+                exit_code = 1
+            if test_failure:
                 log_entry = json.dumps(
                     {
                         **_get_metadata(consumer_result, sdf_path),
@@ -216,25 +214,21 @@ def invariance(
         number_of_consumer_processes=number_of_consumer_processes,
         get_molfile_id=get_molfile_id,
     ):
+        expected_failure = consumer_result.molfile_id in expected_failures
         if isinstance(consumer_result, core.TimedOut):
-            exit_code = 1
+            if not expected_failure:
+                exit_code = 1
             _log_timeout(consumer_result, sdf_path)
             continue
 
-        n_variants = len(consumer_result.result["variants"])
-        if n_variants <= 1 and not consumer_result.error:
-            continue
-
-        test_failure = n_variants > 1
-        expected_failure = consumer_result.molfile_id in expected_failures
+        test_failure = len(consumer_result.result["variants"]) > 1
+        if (consumer_result.error or test_failure) and not expected_failure:
+            exit_code = 1
 
         if consumer_result.error:
-            exit_code = 1
             _log_error(consumer_result, sdf_path)
 
         if test_failure:
-            if not expected_failure:
-                exit_code = 1
             log_entry = json.dumps(
                 {
                     **_get_metadata(consumer_result, sdf_path),
