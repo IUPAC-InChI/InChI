@@ -318,6 +318,49 @@ def test_regression_errors_and_differences(
         assert diff["reference"] == {"exit": 0}
 
 
+@pytest.mark.parametrize("empty_reference", [False, True])
+def test_regression_does_not_block_reference_retry(
+    tmp_path, monkeypatch, empty_reference
+):
+    config = SimpleNamespace(
+        name="test",
+        path=tmp_path,
+        sdf_paths=[tmp_path / "input.gz"],
+        molfile_id_getter=Mock(),
+        expected_failures={},
+    )
+    reference = tmp_path / "input.regression_reference.sqlite"
+    partial = tmp_path / "input.regression_reference.sqlite.partial"
+    result = drivers.ConsumerResult(
+        molfile_id="ok", info=drivers.ConsumerInfo(consumer="regression"), result={}
+    )
+    run = Mock(side_effect=[RuntimeError("aborted"), [result]])
+    monkeypatch.setattr(core, "run", run)
+
+    with pytest.raises(SystemExit) as exc:
+        run_tests.main("regression-reference", "lib", config)
+    assert exc.value.code == 1
+    assert partial.is_file()
+    assert not reference.exists()
+    if empty_reference:
+        reference.touch()
+
+    with pytest.raises(SystemExit) as exc:
+        run_tests.main("regression", "lib", config)
+    assert exc.value.code == 1
+    assert reference.exists() == empty_reference
+    assert run.call_count == 1
+    assert partial.is_file()
+
+    with pytest.raises(SystemExit) as exc:
+        run_tests.main("regression-reference", "lib", config)
+    assert exc.value.code == 0
+    assert not partial.exists()
+    assert reference.is_file()
+    with sqlite3.connect(reference) as db:
+        assert db.execute("SELECT molfile_id FROM results").fetchall() == [("ok",)]
+
+
 def test_reference_publishes_despite_errors_and_timeouts(tmp_path, monkeypatch, caplog):
     config = SimpleNamespace(
         name="test",

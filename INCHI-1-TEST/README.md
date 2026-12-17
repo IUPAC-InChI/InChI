@@ -166,6 +166,8 @@ The `sqlite` file contains a table with the results for each molfile.
 Each `sqlite` file is first written as `<SDF>.regression_reference.sqlite.partial` and renamed once processing of the SDF finishes.
 Molfile errors and timeouts are logged and cause `regression-reference` to exit 1, but the published reference includes those rows.
 If processing aborts, the incomplete reference is not published. The next run replaces the `.partial` file.
+If a reference is missing or empty, `regression` reports an error without creating a database.
+Run `regression-reference` again to rebuild missing or empty references.
 
 #### Run tests against the references
 

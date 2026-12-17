@@ -67,7 +67,8 @@ def regression(
     number_of_consumer_processes: int = 8,
     expected_failures: set[str] = set(),
 ) -> int:
-    with sqlite3.connect(reference_path) as reference_db:
+    reference_uri = reference_path.absolute().as_uri() + "?mode=ro"
+    with sqlite3.connect(reference_uri, uri=True) as reference_db:
         exit_code = 0
         processed_molfile_ids = set()
 
