@@ -134,7 +134,7 @@ python INCHI-1-TEST/tests/test_library/inchi_tests/run_tests.py --test=invarianc
 
 uses `<path/to/inchi/library>` to compute the InChI output for multiple permutations of each molfile in each SDF under `<dataset>`.
 If not all permutations produce the same InChI output,
-a test failure is logged under `<datetime>.invariance_<dataset>.log`
+a test failure is logged under `<datetime>_invariance_<dataset>.log`
 (where `<datetime>` reflects the start of the test run).
 
 The invariance tests distinguish errors and test failures.
