@@ -62,6 +62,15 @@ PTEN_RECMET = (
 )
 
 
+def test_reference_timeout_in_legacy_log(tmp_path):
+    log = tmp_path / "run_a.log"
+    log.write_text(
+        'INFO:sdf_pipeline:reference timed out:{"molfile_id": "slow"}\n',
+        encoding="utf-8",
+    )
+    assert report.build_reference_data(log, expected_structures=1)["timeouts"] == 1
+
+
 def _write_csv(path, rows):
     fields = [
         "molfile_id",
@@ -686,4 +695,3 @@ def test_the_summary_states_the_findings_in_plain_words(classifications_path, tm
     assert "80.0% of these changes are" in summary
     assert "2 changed structures need a chemist" in summary
     assert "No structure without a metal changed" in summary
-

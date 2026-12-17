@@ -116,8 +116,11 @@ tests use.
 
 `run.py` compares each result with the reference itself, in a loop over
 `sdf_pipeline.core.run`, with a rule from `comparators.py`, and logs the rule's
-counts as a `Comparison summary` line. A molfile that exceeds the time limit of
-`core.run` (60 s) is logged as `timed out`.
+counts as a `Comparison summary` line. Runs B and C log a molfile that exceeds
+the `core.run` time limit (60 s) as `timed out`. Run A logs it as an `error`
+with the message `Timed out after … seconds.` and stores a `timeout_seconds` row.
+Run A publishes completed references even if individual errors or timeouts
+cause exit status 1. An aborted build leaves the `.partial` file unpublished.
 
 ### A vs B: what Molecular Inorganics changes
 
