@@ -30,27 +30,6 @@ static void ExpectedMolecularInorganicsInChI(const char* molblock,
     FreeINCHI(poutput);
 }
 
-/* Expects MI to reject the structure with an error (no InChI) whose log
- * contains expected_message. */
-static void ExpectedMolecularInorganicsError(const char* molblock,
-                                             const char* expected_message)
-{
-    char options[] = "-MolecularInorganics";
-
-    inchi_Output output;
-    inchi_Output* poutput = &output;
-    memset(poutput, 0, sizeof(*poutput));
-
-    int ret = MakeINCHIFromMolfileText(molblock, options, poutput);
-
-    EXPECT_EQ(ret, inchi_Ret_ERROR);
-    EXPECT_TRUE(poutput->szInChI == nullptr || poutput->szInChI[0] == '\0');
-    ASSERT_NE(poutput->szLog, nullptr);
-    EXPECT_NE(strstr(poutput->szLog, expected_message), nullptr) << poutput->szLog;
-
-    FreeINCHI(poutput);
-}
-
 /* (NaumanUllahKhan :: @nnuk)
 *  below are some tests with MI (MolecularInorganics) tags specific molfiles that go through the MI code pipeline.
 */
@@ -1128,9 +1107,11 @@ M  END
 }
 
 /* Issue #304: opposite charges across a bond the bond table cuts, on a metal
- * outside Group 1/2 (Ag(+)-F(-), likewise Cu/Hg/Tl-F), are rejected with an
- * error; the neutral drawing is still cut by the decision tree. */
-TEST(test_molecularInorganics, test_MI_Issue304_AgF_charged_is_error)
+ * outside Group 1/2 (Ag(+)-F(-), likewise Cu/Hg/Tl-F), are left to the
+ * decision tree like any other non-Group-1/2 charged bond. The charged metal
+ * has no matching valence, so the bond stays connected; the neutral drawing
+ * is still cut. */
+TEST(test_molecularInorganics, test_MI_Issue304_AgF_charged_kept)
 {
     const char* molblock = R"(
   manual
@@ -1143,10 +1124,10 @@ M  CHG  2   1   1   2  -1
 M  END
 )";
 
-    ExpectedMolecularInorganicsError(molblock, "Charge-separated bond to a non-Group 1/2 metal");
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/AgF/c1-2", 0);
 }
 
-TEST(test_molecularInorganics, test_MI_Issue304_CuF_charged_is_error)
+TEST(test_molecularInorganics, test_MI_Issue304_CuF_charged_kept)
 {
     const char* molblock = R"(
   manual
@@ -1159,7 +1140,7 @@ M  CHG  2   1   1   2  -1
 M  END
 )";
 
-    ExpectedMolecularInorganicsError(molblock, "Charge-separated bond to a non-Group 1/2 metal");
+    ExpectedMolecularInorganicsInChI(molblock, "InChI=1BB/CuF/c1-2", 0);
 }
 
 TEST(test_molecularInorganics, test_MI_Issue304_AgF_neutral)
