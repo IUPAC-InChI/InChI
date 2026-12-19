@@ -3913,8 +3913,14 @@ int ParseAuxSegmentNumbers(const char* str,               /* AuxInfo string     
         {
             return 1; /* invalid aux info */
         }
+        if (iComponent >= nNumComponents)
+        {
+            ret = RI_ERR_SYNTAX; /* more components than the InChI has */
+            goto exit_function;
+        }
         pInChI = pInpInChI[bMobileH] + iComponent;
-        pAltInChI = pInpInChI[ALT_TAUT(bMobileH)] + iComponent;
+        pAltInChI = (iComponent < ppnNumComponents[ALT_TAUT(bMobileH)]) ?
+            pInpInChI[ALT_TAUT(bMobileH)] + iComponent : NULL;
 
         /* djb-rwth: condition for if block had to be rewritten */
         if ((int)inchi_strtol(pStart, &q, 10) > 0)
@@ -3933,6 +3939,12 @@ int ParseAuxSegmentNumbers(const char* str,               /* AuxInfo string     
         if (if_cnd && (t = strchr((char*)mult_type, *q)) && q + 1 == pEnd) /* djb-rwth: if_cnd applied; ignoring LLVM warning: variable used to store function return value */
         {
             /* Process the abbreviation */
+            /* multiplier must not run past the last component */
+            if (iComponent + val > nNumComponents)
+            {
+                ret = RI_ERR_SYNTAX; /* syntax error */
+                goto exit_function;
+            }
             pInChI_From = NULL;
             switch (bMobileH)
             {
