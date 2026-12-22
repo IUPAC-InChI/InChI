@@ -1189,6 +1189,14 @@ int InchiToInchiAtom( INCHI_IOSTREAM *inp_file,
                                 goto bypass_end_of_INChI_plain;
                         }
 
+                        if (AT_NUM_BONDS( atom[i] ) >= MAXVAL || AT_NUM_BONDS( atom[neigh] ) >= MAXVAL)
+                        {
+                            num_atoms = INCHI_INP_ERROR_RET; /* error */
+                            *err = INCHI_INP_ERROR_ERR;
+                            TREAT_ERR( *err, 0, "Too many bonds" );
+                            goto bypass_end_of_INChI_plain;
+                        }
+
                         k = AT_NUM_BONDS( atom[i] )++;
 
                         atom[i].bond_type[k] = bond_type;
@@ -2430,6 +2438,14 @@ int InchiToInchiAtom( INCHI_IOSTREAM *inp_file,
                             *err = INCHI_INP_ERROR_ERR;
                             TREAT_ERR( *err, 0, "Wrong bond type" );
                             goto bypass_end_of_INChI;
+                    }
+
+                    if (AT_NUM_BONDS( atom[i] ) >= MAXVAL || AT_NUM_BONDS( atom[neigh] ) >= MAXVAL)
+                    {
+                        num_atoms = INCHI_INP_ERROR_RET; /* error */
+                        *err = INCHI_INP_ERROR_ERR;
+                        TREAT_ERR( *err, 0, "Too many bonds" );
+                        goto bypass_end_of_INChI;
                     }
 
                     k = AT_NUM_BONDS( atom[i] )++;

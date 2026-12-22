@@ -1058,6 +1058,14 @@ int InchiToInpAtom( INCHI_IOSTREAM *inp_file,
                         goto bypass_end_of_INChI_plain;
                     }
 
+                    if (AT_NUM_BONDS(atom[i]) >= MAXVAL || AT_NUM_BONDS(atom[neigh]) >= MAXVAL)
+                    {
+                        num_atoms = INCHI_INP_ERROR_RET; /* error */
+                        *err = INCHI_INP_ERROR_ERR;
+                        TREAT_ERR(*err, 0, "Too many bonds");
+                        goto bypass_end_of_INChI_plain;
+                    }
+
                     k = AT_NUM_BONDS(atom[i])++; /* AT_NUM_BONDS(AT)  ==>  (AT).valence */
 
                     atom[i].bond_type[k] = bond_type;
