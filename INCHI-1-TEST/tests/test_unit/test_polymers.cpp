@@ -799,3 +799,114 @@ M  END
     /* Warning expected because the input contains undefined stereochemistry. */
     ExpectedPolymersInChI(molblock, expected_inchi, 1);
 }
+
+/* GEN and ANY retain their type when the brackets enclose the entire molecule. */
+TEST(test_polymers, test_GEN_ANY_V2000)
+{
+    const std::string structure = R"(Butan-1-ol
+  InChI
+
+  5  4  0  0  0  0            999 V2000
+    1.0000    1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    2.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    3.0000    1.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    4.0000    0.0000    0.0000 C   0  0  0  0  0  0  0  0  0  0  0  0
+    5.0000    1.0000    0.0000 O   0  0  0  0  0  0  0  0  0  0  0  0
+  1  2  1  0  0  0  0
+  2  3  1  0  0  0  0
+  3  4  1  0  0  0  0
+  4  5  1  0  0  0  0
+M  STY  1   1 )";
+    const std::string records = R"(
+M  SLB  1   1   1
+M  SAL   1  5   1   2   3   4   5
+M  END
+)";
+
+    ExpectedPolymersInChI((structure + "GEN" + records).c_str(),
+        "InChI=1B/C4H10O/c1-2-3-4-5/h5H,2-4H2,1H3/z900-1-5", 0);
+    ExpectedPolymersInChI((structure + "ANY" + records).c_str(),
+        "InChI=1B/C4H10O/c1-2-3-4-5/h5H,2-4H2,1H3/z700-1-5", 0);
+}
+
+/* Build a V3000 butan-1-ol molfile with the supplied Sgroup definition. */
+static std::string ButanolV3000(const std::string& sgroup)
+{
+    return R"(Butan-1-ol
+  InChI
+
+  0  0  0     0  0            999 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 5 4 1 0 0
+M  V30 BEGIN ATOM
+M  V30 1 C 1 1 0 0
+M  V30 2 C 2 0 0 0
+M  V30 3 C 3 1 0 0
+M  V30 4 C 4 0 0 0
+M  V30 5 O 5 1 0 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 1 1 2
+M  V30 2 1 2 3
+M  V30 3 1 3 4
+M  V30 4 1 4 5
+M  V30 END BOND
+M  V30 BEGIN SGROUP
+M  V30 1 )" + sgroup + R"(
+M  V30 END SGROUP
+M  V30 END CTAB
+M  END
+)";
+}
+
+/* GEN ignores connectivity. ANY preserves it and defaults to EU when omitted. */
+TEST(test_polymers, test_GEN_ANY_Connectivity)
+{
+    const struct
+    {
+        const char* type;
+        const char* connection;
+        const char* code;
+        int retcode;
+    } cases[] = {
+        {"GEN", "",            "900", 0},
+        {"GEN", " CONNECT=EU", "900", 0},
+        {"GEN", " CONNECT=HT", "900", 0},
+        {"GEN", " CONNECT=HH", "900", 0},
+        {"ANY", "",            "703", 1},
+        {"ANY", " CONNECT=EU", "703", 0},
+        {"ANY", " CONNECT=HT", "701", 0},
+        {"ANY", " CONNECT=HH", "702", 0},
+    };
+
+    for (const auto& c : cases)
+    {
+        const std::string sgroup = std::string(c.type)
+            + " 1 ATOMS=(2 2 3) XBONDS=(2 1 3)" + c.connection;
+
+        SCOPED_TRACE(sgroup);
+
+        const std::string expected = std::string("InChI=1B/C4H10O/c1-2-3-4-5/h5H,2-4H2,1H3/z")
+            + c.code + "-2-3(4-3,1-2)";
+
+        ExpectedPolymersInChI(ButanolV3000(sgroup).c_str(), expected.c_str(), c.retcode);
+    }
+}
+
+TEST(test_polymers, test_GEN_ANY_BracketPosition)
+{
+    /* Move the brackets one carbon closer to the hydroxyl group. */
+    ExpectedPolymersInChI(ButanolV3000("GEN 1 ATOMS=(2 3 4) XBONDS=(2 2 4)").c_str(),
+        "InChI=1B/C4H10O/c1-2-3-4-5/h5H,2-4H2,1H3/z900-3-4(5-4,2-3)", 0);
+
+    ExpectedPolymersInChI(ButanolV3000("ANY 1 ATOMS=(2 3 4) XBONDS=(2 2 4) CONNECT=EU").c_str(),
+        "InChI=1B/C4H10O/c1-2-3-4-5/h5H,2-4H2,1H3/z703-3-4(5-4,2-3)", 0);
+}
+
+TEST(test_polymers, test_GEN_ANY_SingleCrossingBond)
+{
+    const char* error = "Unsupported number of crossing bonds in polymer unit";
+
+    ExpectedPolymersError(ButanolV3000("GEN 1 ATOMS=(2 1 2) XBONDS=(1 2)").c_str(), error);
+    ExpectedPolymersError(ButanolV3000("ANY 1 ATOMS=(2 1 2) XBONDS=(1 2)").c_str(), error);
+}

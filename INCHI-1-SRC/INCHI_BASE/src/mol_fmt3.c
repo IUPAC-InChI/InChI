@@ -643,7 +643,20 @@ static int V3000ReadPolymerSGroup(MOL_FMT_CTAB *ctab, char *p)
         return -1;
     }
 
-    type = V3000FindName(field, types, sizeof(types) / sizeof(types[0]));
+    /* Handle additional Sgroup types with non-contiguous type codes. */
+    if (!strcmp(field, "ANY"))
+    {
+        type = MOL_FMT_M_STY_ANY;
+    }
+    else if (!strcmp(field, "GEN"))
+    {
+        type = MOL_FMT_M_STY_GEN;
+    }
+    else
+    {
+        type = V3000FindName(field, types, sizeof(types) / sizeof(types[0]));
+    }
+
     if (type <= MOL_FMT_M_STY_NON)
     {
         return 0;

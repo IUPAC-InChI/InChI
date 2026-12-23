@@ -531,3 +531,187 @@ def test_inchi2inchi_enhanced_stereo_keeps_stereo(run_inchi_exe):
     result = run_inchi_exe(inchi + "\n", "-InChI2InChI -EnhancedStereochemistry")
 
     assert result.output.splitlines()[-1] == inchi.replace("InChI=1S/", "InChI=1B/")
+
+
+_multi_ended_cases = pytest.mark.parametrize(
+    "base,unit,count",
+    [
+        pytest.param(
+            "InChI=1B/C5H12O/c1-3-5(2)4-6/h5-6H,3-4H2,1-2H3",
+            "3-5(1-3,2-5,6-4)",
+            3,
+            id="three_bonds",
+        ),
+        pytest.param(
+            "InChI=1B/C7H16O/c1-4-6(2)7(3)5-8/h6-8H,4-5H2,1-3H3",
+            "4-7(1-4,2-6,3-7,8-5)",
+            4,
+            id="four_bonds",
+        ),
+        pytest.param(
+            "InChI=1B/C9H20O/c1-5-7(2)9(4)8(3)6-10/h7-10H,5-6H2,1-4H3",
+            "5-9(1-5,2-7,3-8,4-9,10-6)",
+            5,
+            id="five_bonds",
+        ),
+    ],
+)
+
+
+def _multi_ended_mol(kind, n, order="original"):
+    # Each enclosed carbon has one external neighbour. Oxygen breaks the symmetry.
+    atoms = list(range(1, 2 * n + 1))
+    edges = [(i, i + 1) for i in range(1, n)] + [(i, i + n) for i in range(1, n + 1)]
+    bonds = list(range(1, len(edges) + 1))
+    if order in ("atoms", "combined"):
+        atoms.reverse()
+    if order in ("bonds", "combined"):
+        bonds.reverse()
+
+    atom_id = {old: new for new, old in enumerate(atoms, 1)}
+    bond_id = {old: new for new, old in enumerate(bonds, 1)}
+    members = [atom_id[i] for i in range(1, n + 1)]
+    crossings = [bond_id[i] for i in range(n, 2 * n)]
+    if order in ("members", "combined"):
+        members.reverse()
+    if order in ("crossings", "combined"):
+        crossings.reverse()
+
+    lines = [
+        f"{kind} {order}", "  InChI", "", "  0  0  0     0  0            999 V3000",
+        "M  V30 BEGIN CTAB", f"M  V30 COUNTS {2 * n} {len(edges)} 1 0 0",
+        "M  V30 BEGIN ATOM",
+    ]
+    for old in atoms:
+        symbol = "O" if old == 2 * n else "C"
+        x, y = (old - 1) % n, (old - 1) // n
+        lines.append(f"M  V30 {atom_id[old]} {symbol} {x} {y} 0 0")
+    lines.extend(["M  V30 END ATOM", "M  V30 BEGIN BOND"])
+    for old in bonds:
+        a, b = edges[old - 1]
+        lines.append(f"M  V30 {bond_id[old]} 1 {atom_id[a]} {atom_id[b]}")
+    lines.extend([
+        "M  V30 END BOND", "M  V30 BEGIN SGROUP",
+        f"M  V30 1 {kind} 1 ATOMS=({n} {' '.join(map(str, members))}) "
+        f"XBONDS=({n} {' '.join(map(str, crossings))})",
+        "M  V30 END SGROUP", "M  V30 END CTAB", "M  END", "",
+    ])
+    return "\n".join(lines)
+
+
+@pytest.mark.parametrize("kind,count", [("GEN", 1), ("ANY", 1), ("SRU", 1), ("MON", 3)])
+def test_unsupported_crossing_count(kind, count, run_inchi_exe):
+    result = run_inchi_exe(_multi_ended_mol(kind, count), "-Polymers")
+    assert "Error 9003" in result.log, result.log
+    assert not any(
+        "/z" in line for line in result.output.splitlines() if line.startswith("InChI=")
+    ), result.output
+
+
+@pytest.mark.parametrize("kind,code", [("GEN", 900), ("ANY", 703), ("SRU", 103)])
+@pytest.mark.parametrize("order", ["atoms", "bonds", "members", "crossings", "combined"])
+@_multi_ended_cases
+def test_multi_ended_ordering(base, unit, count, kind, code, order, run_inchi_exe):
+    result = run_inchi_exe(_multi_ended_mol(kind, count, order), "-Polymers")
+    expected = f"{base}/z{code}-{unit}"
+    assert parse_inchi_from_executable_output(result.output) == expected, result.log
+
+
+@pytest.mark.parametrize("kind,code", [("GEN", 900), ("ANY", 703), ("SRU", 103)])
+@_multi_ended_cases
+def test_multi_ended_roundtrip(base, unit, count, kind, code, run_inchi_exe):
+    inchi = f"{base}/z{code}-{unit}"
+
+    original = run_inchi_exe(_multi_ended_mol(kind, count), "-Polymers")
+    assert parse_inchi_from_executable_output(original.output) == inchi, original.log
+
+    # Reconstruct the polymer Sgroup without AuxInfo.
+    reverse = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF -Polymers")
+    assert "V2000" in reverse.output, reverse.log
+    assert "M  END" in reverse.output, reverse.log
+
+    # Verify the Sgroup type and distinct crossing-bond references.
+    records = [line.split() for line in reverse.output.splitlines()]
+    assert any(row[:2] == ["M", "STY"] and row[-1] == kind for row in records)
+    bonds = [int(b) for row in records if row[:2] == ["M", "SBL"] for b in row[4:]]
+    assert len(bonds) == len(set(bonds)) == count
+
+    # Regenerate the complete InChI and verify its preservation.
+    forward = run_inchi_exe(reverse.output, "-Polymers")
+    assert parse_inchi_from_executable_output(forward.output) == inchi, forward.log
+
+
+@pytest.mark.parametrize("code,connection", [(701, "HT"), (702, "HH"), (703, "EU")])
+def test_any_connectivity_roundtrip(code, connection, run_inchi_exe):
+    inchi = f"InChI=1B/C4H10O/c1-2-3-4-5/h5H,2-4H2,1H3/z{code}-2-3(4-3,1-2)"
+    reverse = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF -Polymers")
+    records = [line.split() for line in reverse.output.splitlines()]
+    assert any(row[:2] == ["M", "SCN"] and row[-1] == connection for row in records), reverse.output
+
+    forward = run_inchi_exe(reverse.output, "-Polymers")
+    assert parse_inchi_from_executable_output(forward.output) == inchi, forward.log
+
+
+@pytest.mark.parametrize("kind,code", [("GEN", 900), ("ANY", 703)])
+@pytest.mark.parametrize("label", ["", "n", "m", "5"], ids=["omitted", "n", "m", "5"])
+def test_gen_any_renumbered_subscript(kind, code, label, run_inchi_exe):
+    # Same three-bond structure as the round-trip test, with atom and bond
+    # numbers reversed. The enclosed atoms are now 4, 5 and 6.
+    suffix = f" LABEL={label}" if label else ""
+    mol = f"""Renumbered {kind}
+  InChI
+
+  0  0  0     0  0            999 V3000
+M  V30 BEGIN CTAB
+M  V30 COUNTS 6 5 1 0 0
+M  V30 BEGIN ATOM
+M  V30 1 O 2 1 0 0
+M  V30 2 C 1 1 0 0
+M  V30 3 C 0 1 0 0
+M  V30 4 C 2 0 0 0
+M  V30 5 C 1 0 0 0
+M  V30 6 C 0 0 0 0
+M  V30 END ATOM
+M  V30 BEGIN BOND
+M  V30 1 1 4 1
+M  V30 2 1 5 2
+M  V30 3 1 6 3
+M  V30 4 1 5 4
+M  V30 5 1 6 5
+M  V30 END BOND
+M  V30 BEGIN SGROUP
+M  V30 1 {kind} 1 ATOMS=(3 4 5 6) XBONDS=(3 1 2 3){suffix}
+M  V30 END SGROUP
+M  V30 END CTAB
+M  END
+"""
+    result = run_inchi_exe(mol, "-Polymers")
+    expected = (
+        "InChI=1B/C5H12O/c1-3-5(2)4-6/h5-6H,3-4H2,1-2H3"
+        f"/z{code}-3-5(1-3,2-5,6-4)"
+    )
+    assert parse_inchi_from_executable_output(result.output) == expected, result.log
+
+    # Check the main AuxInfo, before any unedited structure stored under /U/.
+    aux = next((s for s in result.output.splitlines() if s.startswith("AuxInfo=")), "")
+    assert aux, result.output
+    assert f"/Z:{code}-{label or 'n'}-" in aux.partition("/U/")[0], aux
+
+
+@pytest.mark.parametrize("code", [900, 703], ids=["GEN", "ANY"])
+@pytest.mark.parametrize(
+    "pairs",
+    [
+        pytest.param("1-3,1-3,6-4", id="duplicate_cap"),
+        pytest.param("1-3,3-5,6-4", id="cap_inside_unit"),
+        pytest.param("1-3,2-5,6-2", id="end_outside_unit"),
+    ],
+)
+def test_gen_any_invalid_crossing_bonds(code, pairs, run_inchi_exe):
+    inchi = (
+        "InChI=1B/C5H12O/c1-3-5(2)4-6/h5-6H,3-4H2,1-2H3"
+        f"/z{code}-3-5({pairs})"
+    )
+    result = run_inchi_exe(inchi + "\n", "-InChI2Struct -OutputSDF")
+    assert not result.output.strip(), result.output
+    assert "Syntax error (-2) in POLYMER_LAYER" in result.log, result.log

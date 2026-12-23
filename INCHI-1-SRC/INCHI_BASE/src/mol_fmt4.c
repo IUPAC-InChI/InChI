@@ -795,11 +795,31 @@ static void V3000PutList(INCHI_IOSTREAM *fcb, int *col, const char *key,
 }
 
 /****************************************************************************
+ Return the Sgroup type name shared by the V2000 and V3000 SDfile writers.
+ Return NULL for unsupported Sgroup types.
+****************************************************************************/
+static const char *PolymerSgroupTypeName(int type)
+{
+    switch (type)
+    {
+        case MOL_FMT_M_STY_SRU: return "SRU";
+        case MOL_FMT_M_STY_MON: return "MON";
+        case MOL_FMT_M_STY_COP: return "COP";
+        case MOL_FMT_M_STY_MOD: return "MOD";
+        case MOL_FMT_M_STY_CRO: return "CRO";
+        case MOL_FMT_M_STY_MER: return "MER";
+        case MOL_FMT_M_STY_ANY: return "ANY";
+        case MOL_FMT_M_STY_GEN: return "GEN";
+        default: return NULL;
+    }
+}
+
+/****************************************************************************
  GH #75: polymer unit types written, as V2000 M  STY
 ****************************************************************************/
 static int IsV3000Sgroup(const OAD_PolymerUnit *u)
 {
-    return MOL_FMT_M_STY_SRU <= u->type && u->type <= MOL_FMT_M_STY_MER;
+    return PolymerSgroupTypeName(u->type) != NULL;
 }
 
 /****************************************************************************
@@ -813,7 +833,6 @@ static int WriteV3000Sgroups(const OAD_Polymer *polymer,
                              const inp_ATOM *at,
                              const int *iso_h_first)
 {
-    static const char *sty[] = {"NON", "SRU", "MON", "COP", "MOD", "CRO", "MER"};
     static const char *sst[] = {"NON", "ALT", "RAN", "BLO"};
     static const char *con[] = {"NON", "HT", "HH", "EU"};
     char token[128];
@@ -876,7 +895,7 @@ static int WriteV3000Sgroups(const OAD_Polymer *polymer,
 
         inchi_ios_print_nodisplay(fcb, "M  V30");
         col = V3000_PREFIX_LEN - 1;
-        sprintf(token, " %d %s %d", u->id, sty[u->type], u->label);
+        sprintf(token, " %d %s %d", u->id, PolymerSgroupTypeName(u->type), u->label);
         V3000Put(fcb, &col, token);
         V3000PutList(fcb, &col, "ATOMS", na, atoms);
         V3000PutList(fcb, &col, "XBONDS", nb, bonds);
@@ -1917,7 +1936,6 @@ int OrigAtData_WriteToSDfilePolymerData( const ORIG_ATOM_DATA *inp_at_data,
                                          INT_ARRAY            *written_bond_ends )
 {
     int j, k, ju, jj, jprev, ret = 0;
-    const char *sty[] = {"NON", "SRU", "MON", "COP", "MOD", "CRO", "MER"};
     const char *sst[] = {"NON", "ALT", "RAN", "BLO"};
     const char *con[] = {"NON", "HT", "HH", "EU"};
     OAD_PolymerUnit *u = NULL;
@@ -1928,19 +1946,22 @@ int OrigAtData_WriteToSDfilePolymerData( const ORIG_ATOM_DATA *inp_at_data,
     for (j = 0; j < inp_at_data->polymer->n; j++)
     {
         u = inp_at_data->polymer->units[j];
-        if (u->type > 0 && u->type <= 6)
+        if (PolymerSgroupTypeName(u->type))
         {
             jj++;
         }
-        if (jj == 8 || j == inp_at_data->polymer->n - 1)
+        if (jj == 8 || (jj > 0 && j == inp_at_data->polymer->n - 1))
         {
-            inchi_ios_print_nodisplay(fcb, "M  STY%3d", jj % 8 ? jj % 8 : 8);
+            inchi_ios_print_nodisplay(fcb, "M  STY%3d", jj);
             for (k = jprev + 1; k <= j; k++)
             {
+                const char *type_name;
+
                 u = inp_at_data->polymer->units[k];
-                if (u->type > 0 && u->type <= 6)
+                type_name = PolymerSgroupTypeName(u->type);
+                if (type_name)
                 {
-                    inchi_ios_print_nodisplay(fcb, " %3d %3s", u->id, sty[u->type]);
+                    inchi_ios_print_nodisplay(fcb, " %3d %3s", u->id, type_name);
                 }
             }
             inchi_ios_print_nodisplay(fcb, "\n");

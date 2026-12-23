@@ -7612,7 +7612,7 @@ int ParseSegmentPolymer(const char* str,
             int valid_unit = 0;
             if (type == POLYMER_STY_NON || type == POLYMER_STY_SRU || type == POLYMER_STY_MON ||
                 type == POLYMER_STY_COP || type == POLYMER_STY_MOD || type == POLYMER_STY_CRO ||
-                type == POLYMER_STY_MER)
+                type == POLYMER_STY_MER || type == POLYMER_STY_ANY || type == POLYMER_STY_GEN)
             {
                 if (subtype == POLYMER_SST_NON || subtype == POLYMER_SST_ALT ||
                     subtype == POLYMER_SST_RAN || subtype == POLYMER_SST_BLK)
@@ -7836,10 +7836,11 @@ int ParseSegmentPolymer(const char* str,
                     }
 
 
-                    /* Validate crossing bonds of multi-ended SRUs. */
+                    /* Validate crossing bonds of multi-ended units. */
                     if (numlist.used > 4)
                     {
-                        if (unit->type != POLYMER_STY_SRU ||
+                        if ((unit->type != POLYMER_STY_SRU && unit->type != POLYMER_STY_GEN &&
+                             unit->type != POLYMER_STY_ANY) ||
                             !unit->alist || unit->na < 1)
                         {
                             ret = RI_ERR_SYNTAX;
@@ -7854,7 +7855,7 @@ int ParseSegmentPolymer(const char* str,
                             cap = numlist.item[atom_index];
                             unit_atom = numlist.item[atom_index + 1];
 
-                            /* The cap must be outside and its partner inside the SRU. */
+                            /* The cap must be outside and its partner inside the unit. */
                             if (is_in_the_ilist(unit->alist, (int)cap, unit->na) ||
                                 !is_in_the_ilist(unit->alist, (int)unit_atom, unit->na))
                             {
