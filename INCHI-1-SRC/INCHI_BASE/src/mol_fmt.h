@@ -63,6 +63,8 @@
 #define MOL_FMT_M_STY_MOD 4 /**< Modification */
 #define MOL_FMT_M_STY_CRO 5 /**< Crosslink */
 #define MOL_FMT_M_STY_MER 6 /**< Mer type */
+#define MOL_FMT_M_STY_ANY 7 /**< Any polymer */
+#define MOL_FMT_M_STY_GEN 9 /**< Generic */
 
 #define MOL_FMT_M_SST_NON 0 /**< None */
 #define MOL_FMT_M_SST_ALT 1 /**< Alternating */

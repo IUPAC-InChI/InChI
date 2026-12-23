@@ -1381,8 +1381,11 @@ int OAD_ValidatePolymerAndPseudoElementData(ORIG_ATOM_DATA* orig_at_data,
         /* Check if unit data makes sense */
         u = pd->units[i];
 
-        /* Multi-ended SRUs are supported only in modern polymer mode. */
-        if (u->nb < 0 || u->nb == 1 || (u->nb > 2 && (treat_polymers != POLYMERS_MODERN || u->type != POLYMER_STY_SRU)))
+        /* Only SRU, GEN and ANY support more than two crossing bonds in modern mode. */
+        if (u->nb < 0 || u->nb == 1 ||
+            (u->nb > 2 && (treat_polymers != POLYMERS_MODERN ||
+                           (u->type != POLYMER_STY_SRU && u->type != POLYMER_STY_GEN &&
+                            u->type != POLYMER_STY_ANY))))
         {
             TREAT_ERR(err, 9003, "Unsupported number of crossing bonds in polymer unit");
             goto exit_function;
@@ -1679,6 +1682,20 @@ int OAD_ValidatePolymerAndPseudoElementData(ORIG_ATOM_DATA* orig_at_data,
                     TREAT_ERR(err, 9032, "Caps of polymer unit lie inside it");
                     goto exit_function;
                 }
+            }
+
+            /* GEN has no connection pattern. ANY uses the SRU default for crossing bonds. */
+            if ( u->type == POLYMER_STY_GEN )
+            {
+                u->conn = POLYMER_CONN_NON;
+            }
+            else if ( u->type == POLYMER_STY_ANY && u->nb > 0 && u->conn == POLYMER_CONN_NON )
+            {
+                if ( !bNoWarnings )
+                {
+                    WarningMessage(pStrErr, "Set missing ANY unit connection to EU");
+                }
+                u->conn = POLYMER_CONN_EU;
             }
 
             if ( u->type == POLYMER_STY_SRU || u->type == POLYMER_STY_MOD ||
@@ -3573,9 +3590,21 @@ void OAD_PolymerUnit_DebugTrace(OAD_PolymerUnit* u)
     {
         typ = "MOD"; /* djb-rwth: ignoring LLVM warning: possible presence of global variables */
     }
-    else if ( u->type == 5 )
+    else if ( u->type == POLYMER_STY_CRO )
+    {
+        typ = "CRO";
+    }
+    else if ( u->type == POLYMER_STY_MER )
     {
         typ = "MER"; /* djb-rwth: ignoring LLVM warning: possible presence of global variables */
+    }
+    else if ( u->type == POLYMER_STY_ANY )
+    {
+        typ = "ANY";
+    }
+    else if ( u->type == POLYMER_STY_GEN )
+    {
+        typ = "GEN";
     }
 
     if ( u->subtype == 1 )

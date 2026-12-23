@@ -183,6 +183,8 @@ typedef struct tagInputAtom
 #define POLYMER_STY_MOD 4 /**< copolymer subunit only, designates chemical modification of SRU    */
 #define POLYMER_STY_CRO 5 /**< copolymer subunit only, designates cross-linked version of SRU    */
 #define POLYMER_STY_MER 6 /**< copolymer subunit only, source-based with no homopolymerize        */
+#define POLYMER_STY_ANY 7 /**< Any polymer */
+#define POLYMER_STY_GEN 9 /**< Generic */
 
 #define POLYMER_SST_NON 0
 #define POLYMER_SST_ALT 1

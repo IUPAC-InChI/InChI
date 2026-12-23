@@ -1359,7 +1359,7 @@ err_fin:
         ITRACE_( "\n* THE FOLLOWING %-d POLYMER SGROUP(S) WERE RECOGNISED *\n", ctab->sgroups.used );
         for (i = 0; i < ctab->sgroups.used; i++)
         {
-            char *sty[] = { "NON", "SRU", "MON", "COP", "MOD", "XL", "MER" };
+            char *sty[] = { "NON", "SRU", "MON", "COP", "MOD", "XL", "MER", "ANY", "UNSUPPORTED", "GEN" };
             char *sst[] = { "NON", "ALT", "RAN", "BLK" };
             char *con[] = { "NON", "HT", "HH", "EU" };
 
@@ -1422,6 +1422,8 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
                 MER = Mer type,
                 MOD
                 CRO
+                ANY = Any polymer,
+                GEN = Generic
     */
     if ( !strcmp( szType, "STY" )
          && 0 < MolfileReadField( &num_entries, 3, MOL_FMT_SHORT_INT_DATA, &p )
@@ -1460,6 +1462,14 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
                 else if (!strcmp( stmp, "MER" ))
                 {
                     type = MOL_FMT_M_STY_MER;
+                }
+                else if (!strcmp(stmp, "ANY"))
+                {
+                    type = MOL_FMT_M_STY_ANY;
+                }
+                else if (!strcmp(stmp, "GEN"))
+                {
+                    type = MOL_FMT_M_STY_GEN;
                 }
                 else
                 {
