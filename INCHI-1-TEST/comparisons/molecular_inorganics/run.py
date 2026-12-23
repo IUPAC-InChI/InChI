@@ -298,9 +298,9 @@ def main(args: argparse.Namespace, data_config) -> None:
 
                         continue
 
-                    # Written under a temporary name and renamed when complete, so
-                    # a pass that stopped while writing leaves no file that the
-                    # check above would take for a complete reference.
+                    # As in the regression suite, publish completed references even
+                    # when individual rows failed or timed out. Only an aborted
+                    # build leaves the temporary file unpublished.
                     partial_path = reference_path.with_name(
                         reference_path.name + ".partial"
                     )

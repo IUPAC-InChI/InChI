@@ -8,9 +8,30 @@ on:
   workflow_dispatch:
 
 jobs:
-  test_glibc_gcc:
+  # GitHub Actions needs the image before it starts the test job.
+  resolve_python_image:
     runs-on: ubuntu-24.04
-    container: python:3.12
+    outputs:
+      image: ${{ steps.base.outputs.image }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          sparse-checkout: INCHI-1-TEST/Dockerfile
+          sparse-checkout-cone-mode: false
+
+      - id: base
+        run: |
+          image=$(awk '$1 == "FROM" && $3 == "AS" && $4 == "python_base" {print $2}' INCHI-1-TEST/Dockerfile)
+          if [[ ! "$image" =~ ^python:[^[:space:]]+$ ]]; then
+            echo "::error::Expected one tagged Python image for the python_base stage"
+            exit 1
+          fi
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+  test_glibc_gcc:
+    needs: resolve_python_image
+    runs-on: ubuntu-24.04
+    container: ${{ needs.resolve_python_image.outputs.image }}
 
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0

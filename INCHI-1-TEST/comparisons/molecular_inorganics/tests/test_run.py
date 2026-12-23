@@ -1,9 +1,10 @@
 import json
 import logging
 import sqlite3
+from types import SimpleNamespace
 import pytest
 from sdf_pipeline import core, drivers
-from molecular_inorganics import run
+from molecular_inorganics import report, run
 from molecular_inorganics.comparators import LegacyComparator, OptionComparator
 from molecular_inorganics.run import (
     compare_with_reference,
@@ -28,6 +29,37 @@ def argv_base(tmp_path):
         "--run-tag=ref_v1_07_5",
         "--log-tag=run_b_mi",
     ]
+
+
+def test_run_a_reports_timeout_once_and_publishes_reference(
+    argv_base, tmp_path, monkeypatch, caplog
+):
+    args = get_args(["--test=regression-reference", *argv_base[1:]])
+    config = SimpleNamespace(
+        name="test", path=tmp_path, sdf_paths=[tmp_path / "input.gz"],
+        molfile_id_getter=str, expected_failures={},
+    )
+    timeout = core.TimedOut(molfile_id="slow", seconds=60.1)
+    error = drivers.ConsumerResult(
+        molfile_id="bad", info=drivers.ConsumerInfo(consumer="regression"),
+        error="failed", result={},
+    )
+    monkeypatch.setattr(core, "run", lambda **_: iter([timeout, error]))
+    caplog.set_level(logging.INFO)
+    with pytest.raises(SystemExit) as exc:
+        run.main(args, config)
+    assert exc.value.code == 1
+    reference = tmp_path / reference_filename("input", args.run_tag)
+    assert reference.is_file()
+    assert not reference.with_suffix(".sqlite.partial").exists()
+
+    log = tmp_path / "run_a.log"
+    log.write_text(
+        "ERROR:sdf_pipeline:timed out after 60s on molfile ID slow\n"
+        + "".join(f"{r.levelname}:{r.name}:{r.message}\n" for r in caplog.records),
+        encoding="utf-8",
+    )
+    assert report.build_reference_data(log, expected_structures=2)["timeouts"] == 1
 
 
 def test_defaults(argv_base):
