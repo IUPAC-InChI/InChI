@@ -26,7 +26,7 @@
 /* djb-rwth: removing redundant code */
 /****************************************************************************
 Generic reader
-Read Molfile (throuh call to InChI native ReadMolfile() )
+Read Molfile (through call to InChI native ReadMolfile() )
 and pack the data into INCHIMOL
 
 static void IXA_MOL_GenericReadMolfile( IXA_STATUS_HANDLE hStatus,
@@ -37,7 +37,7 @@ static void IXA_MOL_GenericReadMolfile( IXA_STATUS_HANDLE hStatus,
 
 
 /****************************************************************************
-Read Molfile (throuh call to InChI native ReadMolfile() )
+Read Molfile (through call to InChI native ReadMolfile() )
 and pack the data into INCHIMOL
 ****************************************************************************/
 void INCHI_DECL IXA_MOL_ReadMolfile(IXA_STATUS_HANDLE hStatus,

@@ -298,7 +298,7 @@ meaning:  | topic    | topic | ed H   | topic   | topic    | topic | ed H   | to
           |        mobile-H  |   fixed-H        |        mobile-H  |   fixed-H        |
           |----------+-------+--------+---------|----------+-------+--------+---------|
           |                                     |                                     |
-          |     normal  or disconected metal    |      reconnected bonds to metal     |
+          |     normal or disconnected metal    |      reconnected bonds to metal     |
           |_____________________________________|_____________________________________|
 
   meanings of h:
@@ -511,7 +511,7 @@ int OutputINChIPlainError(INCHI_IOSTREAM *out_file,
 #define OUT_T1 1 /* tautomeric if present otherwise non-tautomeric */
 #define OUT_NT 2 /* only non-taut representations of tautomeric */
 #define OUT_TN 3 /* tautomeric if present otherwise non-tautomeric; \
-                    sepatately output non-taut representations of tautomeric if present */
+                    separately output non-taut representations of tautomeric if present */
 /* OUT_TN = OUT_T1 + OUT_NT */
 #endif
 
@@ -1554,7 +1554,7 @@ int OutputINChI1( CANON_GLOBALS *pCG,
                 if (bCurTaut)
                 {
                     io.bTautomeric |= 1; /* tautomeric representation is present */
-                    /* does tautomeric structure have also a non-tautomeric repesentation? */
+                    /* does tautomeric structure have also a non-tautomeric representation? */
                     io.bNonTautomeric |= HAS_N(is);
                 }
 
@@ -3250,7 +3250,7 @@ int OutputINCHI_MainLayerConnections(CANON_GLOBALS *pCG,
         io->tot_len = io->tot_len2;
         if (str_LineEnd(io->szTag1, &io->bOverflow, strbuf, -2, io->bPlainTextTags))
         {
-            return 1; /* pStr overfow */
+            return 1; /* pStr overflow */
         }
         inchi_ios_print_nodisplay(out_file, "%s%s", strbuf->pStr, pLF);
     }
@@ -4149,7 +4149,7 @@ static int OutputINCHI_PolymerLayer(CANON_GLOBALS *pCG,
 
         /* Set atom properties for sorting */
         aprops = (OAD_AtProps *)inchi_calloc((long long)nat + 1, sizeof(OAD_AtProps)); /* djb-rwth: cast operator added */
-        /* nat + 1: add extra element for possibe 1-based indexing */
+        /* nat + 1: add extra element for possible 1-based indexing */
         if (!aprops)
         {
             /* djb-rwth: avoiding memory leak */
@@ -5173,7 +5173,7 @@ int OutputAUXINFO_PolymerInfo(CANON_GLOBALS *pCG,
         /* Print unit atoms */
         print_sequence_of_nums_compressing_ranges(u->na, u->alist, strbuf);
 
-        /* Print bonds from unit to otside */
+        /* Print bonds from unit to outside */
         if (u->nb > 0)
         {
             inchi_strbuf_printf(strbuf, "(");

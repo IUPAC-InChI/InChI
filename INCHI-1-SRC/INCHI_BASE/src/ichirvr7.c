@@ -1724,7 +1724,7 @@ int CompareAllOrigInchiToRevInChI(StrFromINChI* pStruct[INCHI_NUM][TAUT_NUM],
     {
         if (pOneInput->nNumProtons[iInchiRec][iMobileH].pNumProtons)
         {
-            ret = RI_ERR_PROGR; /* in Mobile-H case proton balances are split between compoments */
+            ret = RI_ERR_PROGR; /* in Mobile-H case proton balances are split between components */
         }
         else
         {
@@ -1783,7 +1783,7 @@ int CompareAllDisconnectedOrigInchiToRevInChI(StrFromINChI* pStruct[INCHI_NUM][T
     int num_fragments_D, num_fragments_R, num_fragments_DR, num_fragments, iComponent, ret;
     int ifInChI, ifMobileH, bfMobileH, nLink;
     COMPONENT_REM_PROTONS nNumRemovedProtons_D;     /* removed from the disconnected layer of the Input InChI */
-    COMPONENT_REM_PROTONS nNumRemovedProtons_D_all; /* if only totals are avalable */
+    COMPONENT_REM_PROTONS nNumRemovedProtons_D_all; /* if only totals are available */
     COMPONENT_REM_PROTONS nNumRemovedProtons_R; /* removed from disconnected layer of the reconstructed struct */
     COMPONENT_REM_PROTONS nNumRemovedProtons_R_all;
     INCHI_MODE  CompareInchiFlags[TAUT_NUM];
@@ -2430,7 +2430,7 @@ int CompareOneOrigInchiToRevInChI(StrFromINChI* pStruct,
             {
                 if (!k || pStruct->RevInChI.pINChI[i][k][TAUT_YES]->bDeleted)
                 {
-                    /* get removed protons from the 1st component; add othere only if they are deleted protons */
+                    /* get removed protons from the 1st component; add other only if they are deleted protons */
                     nCurRemovedProtons->nNumRemovedProtons += pStruct->RevInChI.pINChI_Aux[i][k][TAUT_YES]->nNumRemovedProtons;
                     for (j = 0; j < NUM_H_ISOTOPES; j++)
                     {
@@ -2593,7 +2593,7 @@ INCHI_MODE CompareReversedStereoINChI3(INChI_Stereo* s1,
 
     if (s1 && s2 && (s2->nCompInv2Abs != 2) && s1->nCompInv2Abs != s2->nCompInv2Abs && s1->nCompInv2Abs && s2->nCompInv2Abs)
     {
-        ret |= INCHIDIFF_SC_INV; /* 2007-07-13 DT: added (s2->nCompInv2Abs != 2) to fix bug reoprted by Yerin on 2007/02/28 */
+        ret |= INCHIDIFF_SC_INV; /* 2007-07-13 DT: added (s2->nCompInv2Abs != 2) to fix bug reported by Yerin on 2007/02/28 */
         /* Bug description: falsely reported "Stereo centers/allenes: Falsely inverted" for /S2 or /S3 */
     }
 

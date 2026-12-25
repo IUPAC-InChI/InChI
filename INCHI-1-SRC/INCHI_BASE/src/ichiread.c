@@ -973,7 +973,7 @@ int ReadWriteInChI(INCHI_CLOCK* ic,
             /* In case of splitting InChI into separate components */
             /* decide whether to keep /p in each component or      */
             /* output /p and /i/h as a separate component          */
-            /* Note: if InChI is not to be splitted DO NOT create  */
+            /* Note: if InChI is not to be split DO NOT create     */
             /* a separate component for /p, /i/h: it would be a bug*/
 
             InchiTimeGet(&ulTStart);
@@ -1083,7 +1083,7 @@ int ReadWriteInChI(INCHI_CLOCK* ic,
                         }
                         else
                         {
-                            /* concider mismatch an error */
+                            /* consider mismatch an error */
                             if (!output_error_inchi)
                             {
                                 ;    /* print nothing for now*/
@@ -1943,7 +1943,7 @@ int DetectInpInchiCreationOptions(InpInChI* pOneInput,
     }
     else
     {
-        nModeFlagsValue |= REQ_MODE_SB_IGN_ALL_UU; /* ignore Unknown/Undefind SB if no well-defined SB exist */
+        nModeFlagsValue |= REQ_MODE_SB_IGN_ALL_UU; /* ignore Unknown/Undefined SB if no well-defined SB exist */
     }
 
     if (!num_known_SC && num_unk_und_SC)
@@ -1952,7 +1952,7 @@ int DetectInpInchiCreationOptions(InpInChI* pOneInput,
     }
     else
     {
-        nModeFlagsValue |= REQ_MODE_SC_IGN_ALL_UU; /* ignore Unknown/Undefind SC if no well-defined SB exist */
+        nModeFlagsValue |= REQ_MODE_SC_IGN_ALL_UU; /* ignore Unknown/Undefined SC if no well-defined SB exist */
     }
     /* Phosphine and Arsine Stereo */
     if (num_SC_PIII)
@@ -3832,7 +3832,7 @@ int ParseAuxSegmentNumbers(const char* str,               /* AuxInfo string     
     INChI* pInpInChI[],
     int         ppnNumComponents[],
     int         state,              /* start position==state of reading     */
-    int* pbAbc              /* ==1 if treating compresssed InChI    */
+    int* pbAbc              /* ==1 if treating compressed InChI    */
 )
 {
     int bIso = 0, iComponent = 0, nNumComponents, bIso_From = 0, bAltInChIExists;
@@ -5711,7 +5711,7 @@ int ParseSegmentPerm(const char* str,
     while (pStart < pEnd)
     {
         /* cycle over components; rearrange Fixed H components in order of Mobile H components */
-        /* if /o(1,2,3) then reaarange Fixed H components in this way: tmp<-1, 1<-2, 2<-3, 3<-tmp */
+        /* if /o(1,2,3) then rearrange Fixed H components in this way: tmp<-1, 1<-2, 2<-3, 3<-tmp */
         if (*pStart != '(')
         {
             ret = RI_ERR_SYNTAX;
@@ -6028,7 +6028,7 @@ int ParseSegmentIsoAtoms(const char* str,
                 }
                 memset(&isoAtom, 0, sizeof(isoAtom)); /* djb-rwth: memset_s C11/Annex K variant? */
                 isoAtom.nAtomNumber = nAtom1;
-                isoAtom.nIsoDifference = (NUM_H)inchi_strtol(p, &q, 10); /* alway in abc */
+                isoAtom.nIsoDifference = (NUM_H)inchi_strtol(p, &q, 10); /* always in abc */
                 if (p == q)
                 {
                     ret = RI_ERR_SYNTAX; /* syntax error */
@@ -6609,7 +6609,7 @@ int ParseSegmentSp3(const char* str,			/* input; string of segment starting with
     INChI* pInpInChI[],		/* output; to be allocated and filled						*/
     int ppnNumComponents[],	/* input; ppnNumComponents[bMobileH] is number of components*/
     int state,					/* input; gen parser state code								*/
-    int* pbAbc)				/* input; inicator of compresssed InChI or not				*/
+    int* pbAbc)				/* input; inicator of compressed InChI or not				*/
 {
     /* Pass 1: count bonds and find actual numbers of  atom */
     const char mult_type[] = "mnMNe";
@@ -8739,7 +8739,7 @@ int ParseSegmentMobileH(const char* str,
                         }
 #endif
                     }
-                    /* consitency check */
+                    /* consistency check */
                     if (curAtom <= 0 || curAtom > numCtAtoms ||
                         nxtAtom < curAtom || nxtAtom > numCtAtoms)
                     {
@@ -9383,7 +9383,7 @@ int ParseSegmentConnections(const char* str,
                 {
                     if (bPrevVersion == -1)
                     {
-                        /* curreny InChI, version 1 */
+                        /* currently InChI, version 1 */
                         bPrevVersion = 0;
                     }
                     else
@@ -11470,7 +11470,7 @@ int ConvertInChI2Struct(ICHICONST INPUT_PARMS* ip_inp,
 
     /*****************************************************************************/
     /* Pay attention to:                                                         */
-    /* 1) .nLink < 0 in Disonnected which means InChI is same as in Reconnected  */
+    /* 1) .nLink < 0 in Disconnected which means InChI is same as in Reconnected */
     /*    The component in Reconnected has .nLink pointing to the Disconnected;  */
     /*    each .nLink = (1+component index) or -(1+component index)              */
     /*    In the future .nLink>0 in Disconnected shall point to the Reconnectrd  */

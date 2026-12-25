@@ -130,7 +130,7 @@ int e_bCanAtomBeTerminalAllene( int cur_at, S_CHAR *cAtType );
 #define AMBIGUOUS_STEREO_ERROR     32
 
 
-#define AB_MAX_WELL_DEFINED_PARITY inchi_max(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* 1, 2 => well defined parities, uncluding 'unknown' */
+#define AB_MAX_WELL_DEFINED_PARITY inchi_max(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* 1, 2 => well defined parities, including 'unknown' */
 #define AB_MIN_WELL_DEFINED_PARITY inchi_min(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* min(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) */
 
 #define AMBIGUOUS_STEREO           1
@@ -1257,7 +1257,7 @@ int e_Get2DTetrahedralAmbiguity( double at_coord[][3], int bAddExplicitNeighbor 
                 break;
             }
         ----------} */
-        /* look at all bonds and continue (circle therough the beginning) as long as the current bond is Up */
+        /* look at all bonds and continue (circle through the beginning) as long as the current bond is Up */
         for (i = 0; i < nNumNeigh || bPrev_Up; i++)
         {
             if (nBondType[nBondOrder[i % nNumNeigh]] > 0)
@@ -1484,7 +1484,7 @@ int e_Get2DTetrahedralAmbiguity( double at_coord[][3], int bAddExplicitNeighbor 
                         {
                             /*
                              * Up, In Plane, Dn, In Plane. Undefined if angle between
-                             * two In Plane bonds is wuthin pi +/- 2*arcsine(1/sqrt(8)) interval
+                             * two In Plane bonds is within pi +/- 2*arcsine(1/sqrt(8)) interval
                              * That is, 138.5 to 221.4 degrees; for certainty the interval is
                              * increased by 5.7 degrees at each end to
                              * 134.8 to 227.1 degrees
@@ -1614,7 +1614,7 @@ int e_Get2DTetrahedralAmbiguity( double at_coord[][3], int bAddExplicitNeighbor 
 
             break;
 
-        /*************************** other nuber of bonds ******************/
+        /*************************** other number of bonds ******************/
         default:
             return -1; /*  error */
     }
@@ -2058,7 +2058,7 @@ int bCanInpAtomBeAStereoCenter( inchi_Atom *at, int cur_at )
     static S_CHAR  cRequirdNeigh[] = { CREQUIRDNEIGH1  CREQUIRDNEIGH2  CREQUIRDNEIGH3 };
 
     static int n = sizeof( szElem ) / sizeof( szElem[0] );
-    /* reqired neighbor types (bitmap):
+    /* required neighbor types (bitmap):
        0 => check bonds only
        1 => no terminal hydrogen atom neighbors
        2 => no terminal -X and -XH together (don't care the bond type, charge, radical)
@@ -2222,7 +2222,7 @@ int e_FixSb0DParities( inchi_Atom *at, Stereo0D *pStereo, int chain_length, AT_N
          *  been disconnected. Until then the assigned parities will
          *  not change: ReconcileCmlIncidentBondParities() in the dll
          *  ignores hypervanlence atoms marked as belonging to a stereobond.
-         *  Explicit H are removed only after metal diconnection.
+         *  Explicit H are removed only after metal disconnection.
          *
          *  However, there is a possibility that the normalization
          *  removes an explicit H thus reducing the valence to acceptable
@@ -2256,7 +2256,7 @@ int e_FixSb0DParities( inchi_Atom *at, Stereo0D *pStereo, int chain_length, AT_N
          *  been disconnected. Until then the assigned parities will
          *  not change: ReconcileCmlIncidentBondParities() in the dll
          *  ignores hypervanlence atoms marked as belonging to a stereobond.
-         *  Explicit H are removed only after metal diconnection.
+         *  Explicit H are removed only after metal disconnection.
          *
          *  However, there is a possibility that the normalization
          *  removes an explicit H thus reducing the valence to acceptable
@@ -2771,7 +2771,7 @@ int e_half_stereo_bond_parity( inchi_Atom *at,
     /*  new basis: pnt[p0], pnt[p1], pnt[p2]; set z-coord sign and make abs(pnt[p2]) = 1 */
     e_mult3( pnt[p2], ( pnt[p2][2] > 0.0 ? 1.0 : -1.0 ) / tmp[p2], pnt[p2] ); /*  unit vector in the new z-axis direction */
 
-    min_tmp = e_dot_prod3( at_coord[0], pnt[p2] ); /*  non-planarity measure (sine): hight of at_coord[] pyramid */
+    min_tmp = e_dot_prod3( at_coord[0], pnt[p2] ); /*  non-planarity measure (sine): height of at_coord[] pyramid */
     e_mult3( pnt[p2], min_tmp, pnt[p0] ); /*  vector height of the pyramid, ideally 0 */
     /*  find new pnt[p0] = projection of at_coord[p0] on plane orthogonal to pnt[p2] */
     tmp[p0] = e_len3( e_diff3( at_coord[0], pnt[p0], pnt[p0] ) );
@@ -3466,7 +3466,7 @@ int e_set_stereo_atom_parity( Stereo0D *pStereo,
                 memcpy(at_coord[j], sum_xyz, sizeof(sum_xyz));
                 e_change_sign3( at_coord[j], at_coord[j] );
                 z = e_len3( at_coord[j] );
-                /* Comparing the original bond lengths to lenghts derived from normalized to 1 */
+                /* Comparing the original bond lengths to lengths derived from normalized to 1 */
                 /* This bug leads to pronouncing legitimate stereogenic atoms */
                 /* connected by 3 bonds "undefined" if in a nicely drawn 2D structure */
                 /* bond lengths are about 20 or greater. Reported by Reinhard Dunkel 2005-08-05 */
@@ -3517,7 +3517,7 @@ int e_set_stereo_atom_parity( Stereo0D *pStereo,
         {
             if (num_z == 0 || e_are_4at_in_one_plane( at_coord, MIN_SINE ))
             {
-                /*  all four neighours in xy plane: undefined geometry. */
+                /*  all four neighbours in xy plane: undefined geometry. */
                 if (num_z > 0)
                 {
                     bAmbiguous |= AMBIGUOUS_STEREO;

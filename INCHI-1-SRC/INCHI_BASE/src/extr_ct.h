@@ -126,7 +126,7 @@ typedef struct tagAtom
                          3   = AB_PARITY_UNKN = geometry is unknown to the user
                          4   = AB_PARITY_UNDF = not enough geometry info to find the parity
                          6   = AB_PARITY_CALC = calculate later from the neighbor ranks;
-                               some ot them can be replaced with AB_PARITY_ODD/EVEN
+                               some of them can be replaced with AB_PARITY_ODD/EVEN
                                after equivalence ranks have been determined
 
                          length (Mask 0x38=MASK_CUMULENE_LEN, length=stereo_bond_parity[i]/MULT_STEREOBOND):
@@ -230,10 +230,10 @@ typedef struct tagAtom
 #define AB_MAX_KNOWN_PARITY        4 /* precalculated from const. equivalence parities */
 #define AB_MIN_KNOWN_PARITY        1
 
-#define AB_MAX_PART_DEFINED_PARITY 3 /* 1, 2, 3 => defined parities, uncluding 'unknown' */
+#define AB_MAX_PART_DEFINED_PARITY 3 /* 1, 2, 3 => defined parities, including 'unknown' */
 #define AB_MIN_PART_DEFINED_PARITY 1 /* min(AB_PARITY_ODD, AB_PARITY_EVEN, AB_PARITY_UNKN) */
 
-#define AB_MAX_WELL_DEFINED_PARITY 2 /* 1, 2 => well defined parities, uncluding 'unknown' */
+#define AB_MAX_WELL_DEFINED_PARITY 2 /* 1, 2 => well defined parities, including 'unknown' */
 #define AB_MIN_WELL_DEFINED_PARITY 1 /* min(AB_PARITY_ODD, AB_PARITY_EVEN) */
 
 #define AB_MIN_ILL_DEFINED_PARITY  3

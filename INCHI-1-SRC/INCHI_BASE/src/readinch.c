@@ -25,7 +25,7 @@
 
 
 #ifndef AB_MAX_WELL_DEFINED_PARITY
-#define AB_MAX_WELL_DEFINED_PARITY inchi_max(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* 1, 2 => well defined parities, uncluding 'unknown' */
+#define AB_MAX_WELL_DEFINED_PARITY inchi_max(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* 1, 2 => well defined parities, including 'unknown' */
 #endif
 
 #ifndef AB_MIN_WELL_DEFINED_PARITY
@@ -1591,7 +1591,7 @@ int InchiToInpAtom( INCHI_IOSTREAM *inp_file,
                                     }
                                     else
                                     {
-                                        TREAT_ERR(*err, 0, "Cannot find non-metal stereobond neighor (0D)");
+                                        TREAT_ERR(*err, 0, "Cannot find non-metal stereobond neighbor (0D)");
                                     }
                                 }
                             }

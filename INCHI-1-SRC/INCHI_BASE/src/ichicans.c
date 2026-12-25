@@ -2042,14 +2042,14 @@ int InvertStereo( sp_ATOM    *at,
                     if (at[j1].stereo_bond_neighbor[1] ||
                          at[j2].stereo_bond_neighbor[1])
                     {
-                        goto exit_error; /* inconsitency: atom has more than one cumulene bond */
+                        goto exit_error; /* inconsistency: atom has more than one cumulene bond */
                     }
                 }
                 if (cumulene_len != BOND_CHAIN_LEN( at[j2].stereo_bond_parity[0] ) ||
                      j1 + 1 != at[j2].stereo_bond_neighbor[0] ||
                      j2 + 1 != at[j1].stereo_bond_neighbor[0])
                 {
-                    goto exit_error; /* inconsitency: atoms should refer to each other */
+                    goto exit_error; /* inconsistency: atoms should refer to each other */
                 }
                 /* invert parities */
                 if (PARITY_WELL_DEF( at[j1].parity ) && PARITY_WELL_DEF( at[j2].parity ))

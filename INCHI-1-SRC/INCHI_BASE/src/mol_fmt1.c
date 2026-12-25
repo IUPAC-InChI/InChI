@@ -125,7 +125,7 @@ MOL_FMT_DATA* ReadMolfile( INCHI_IOSTREAM *inp_file,
 
 
 /****************************************************************************
- Read data lines completely ingnore STEXT block, queries, and 3D features
+ Read data lines completely ignore STEXT block, queries, and 3D features
 ****************************************************************************/
 MOL_FMT_DATA * MolfileReadDataLines( INCHI_IOSTREAM *inp_file,
                                      MOL_FMT_HEADER_BLOCK *OnlyHeaderBlock,
@@ -884,7 +884,7 @@ int MolfileReadSTextBlock( MOL_FMT_CTAB* ctab,
                            int err,
                            char *pStrErr )
 {
-    /* just pass by all stext enties without attemp to interpret them */
+    /* just pass by all stext enties without attempt to interpret them */
     char *p;
     char line[MOL_FMT_INPLINELEN];
     const int line_len = sizeof( line );

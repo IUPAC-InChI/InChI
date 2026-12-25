@@ -1251,7 +1251,7 @@ int  Normalization_step( CANON_GLOBALS *pCG,
     /*******************************************************************************
      * ??? not true ??? duplicate inp_at and keep inp_at[] unchanged after terminal hydrogens removal
      * set stereo parities in taut_at[], non_taut_at[]
-     * obtain max. lenghts of the name stereo parts
+     * obtain max. lengths of the name stereo parts
      * Ignore absence/presence of isotopic stereo for now
      * mark isotopic atoms
      *******************************************************************************/
@@ -1996,7 +1996,7 @@ int CreateCompositeNormAtom( COMP_ATOM_DATA *composite_norm_data,
                 {
                     continue;
                 }
-                /* find k = the normaized structure index */
+                /* find k = the normalized structure index */
                 if (jj == TAUT_INI)
                 {
                     if (all_inp_norm_data[i][j].bExists &&
@@ -2075,7 +2075,7 @@ int CreateCompositeNormAtom( COMP_ATOM_DATA *composite_norm_data,
                 }
                 /* djb-rwth: removing redundant code */
                 k = TAUT_NUM; /* djb-rwth: ignoring LLVM warning: value used */
-                /* find k = the normaized structure index */
+                /* find k = the normalized structure index */
                 if (jj == TAUT_INI)
                 {
                     if (all_inp_norm_data[i][j].bExists && all_inp_norm_data[i][j].at_fixed_bonds)

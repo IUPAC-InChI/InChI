@@ -2491,7 +2491,7 @@ long abctol( const char *szString, char **q )
     long        val = 0;
     /* djb-rwth: removing redundant variables */
     const char *p = szString, *pp = szString;
-    long treshold = ( LONG_MAX - 1 ) / ALPHA_BASE;
+    long threshold = ( LONG_MAX - 1 ) / ALPHA_BASE;
 
     if (*p == ALPHA_MINUS)
     {
@@ -2521,7 +2521,7 @@ long abctol( const char *szString, char **q )
             if (*p == ALPHA_ZERO)
             {
                 /*^^^ 1.06 */
-                if (val > treshold)
+                if (val > threshold)
                 {
                     p = pp;
                     val = 0;

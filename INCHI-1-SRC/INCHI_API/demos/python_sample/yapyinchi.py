@@ -120,7 +120,7 @@ def inchify_molfile( molfile, inchi_options, show_auxinfo, calc_key, calc_xkey, 
     szXtra1 = create_string_buffer(256) 
     szXtra2 = create_string_buffer(256) 
     #
-    # Variable lenght buffers (will be reallocated by libinchi)
+    # Variable length buffers (will be reallocated by libinchi)
     #
     szInChI     = create_string_buffer(1) 
     szAuxInfo   = create_string_buffer(1) 

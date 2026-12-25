@@ -88,7 +88,7 @@ BUILD_WITH_AMI
 
 
 /* CML input is not supported started from v. 1.04 */
-/* set ADD_CMLPPP to zero to override possble makefile define */
+/* set ADD_CMLPPP to zero to override possible makefile define */
 #define ADD_CMLPP 0
 
 
@@ -354,7 +354,7 @@ extern "C" {
 #define REMOVE_ION_PAIRS_EARLY     1 /* 1=> new preprocessing: step 1 before disconnecting metals in fix_odd_things() */
 #define REMOVE_ION_PAIRS_DISC_STRU 1 /* 1=> new post-preprocessing: remove charhes after metal disconnection */
 #define REMOVE_ION_PAIRS_FIX_BONDS 1 /* 1=> step2: set unchangeable bonds around removed ion pairs */
-#define S_VI_O_PLUS_METAL_FIX_BOND 1 /* 1=> count double bond M-O(+)=S  as O=S in S(VI) ans S(VIII) fixing bonds */
+#define S_VI_O_PLUS_METAL_FIX_BOND 1 /* 1=> count double bond M-O(+)=S  as O=S in S(VI) and S(VIII) fixing bonds */
 #define N_V_STEREOBONDS            1 /* 1=> detect stereobonds incident to N(V); 0 => don't */
 /* for testing */
 #define REMOVE_ION_PAIRS_ORIG_STRU 0 /* 0=> normal mode (default)
@@ -394,7 +394,7 @@ extern "C" {
 #define RECONNECT_METALS            0  /* 1=> by default add reconnected layer in case of coord.
                                         *     compound disconnection */
 #define CHECK_METAL_VALENCE         0  /* 1=> disconnect only metals that have abnormal valence */
-#define bREUSE_INCHI                1  /* 1=> do not recalulate INChI for components in reconnected
+#define bREUSE_INCHI                1  /* 1=> do not recalculate INChI for components in reconnected
                                         *     structure that are same as in the connected one */
 #define OUTPUT_CONNECTED_METAL_ONLY 0  /* 0=> default; 1 => (debug) create only reconnected or
                                         *     initial struct. output */
@@ -455,7 +455,7 @@ extern "C" {
 #define STEREO_WEDGE_ONLY          1 /* 1=> only pointed ends stereo bonds define stereo; 0=> both ends 1.12Beta */
 #define CHECK_C2v_S4_SYMM          0 /* post-1.12Beta 1=> check if a stereocenter has C2v or S4 symmetry; 0=>old mode */
 
-#define EQL_H_NUM_TOGETHER          1 /* 1=> output 1-3,5H2 intead of 1-3H2,5H2 (CT_MODE_EQL_H_TOGETHER)  */
+#define EQL_H_NUM_TOGETHER          1 /* 1=> output 1-3,5H2 instead of 1-3H2,5H2 (CT_MODE_EQL_H_TOGETHER)  */
 #define ABC_CT_NUM_CLOSURES         1 /* 1=> in coinnections compressed format output decimal number of closures instead of '-' */
 
 /* temporary fix */
@@ -680,7 +680,7 @@ extern "C" {
 #define CT_NEIGH_SMALLER_THAN >
 #endif
 
-/* verify corectness of dependent settings */
+/* verify correctness of dependent settings */
 #if !defined( CT_ATOMID )
 #error  You have to #define CT_ATOMID
 #else

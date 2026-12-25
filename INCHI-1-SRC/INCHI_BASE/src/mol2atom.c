@@ -1044,7 +1044,7 @@ void calculate_valences(MOL_FMT_DATA *mfdata,
                                          at[a1].charge, at[a1].radical,
                                          at[a1].chem_bonds_valence,
                                          /*mfdata->ctab.atoms[a1].valence,*/
-                                         newValence,  /* instead of valence */ /* (@Felix Bänsch)(@Gerd Blanke)(@nnuk) : The valence stated in the mol file is considerd here. A value of 0 means use default value for this element. */
+                                         newValence,  /* instead of valence */ /* (@Felix Bänsch)(@Gerd Blanke)(@nnuk) : The valence stated in the mol file is considered here. A value of 0 means use default value for this element. */
                                                      mfdata->ctab.atoms[a1].atom_aliased_flag,
                                          bDoNotAddH,
                                          bHasMetalNeighbor);

@@ -15,7 +15,7 @@
 
 /* SDF treatment */
 #define MAX_SDF_HEADER        64 /* max length of the SDFile data header */
-#define MAX_SDF_VALUE        255 /* max lenght of the SDFile data value */
+#define MAX_SDF_VALUE        255 /* max length of the SDFile data value */
 
 /* size resrictions */
 #define ATOM_EL_LEN           6  /* length of atom name string including zero termination */

@@ -561,7 +561,7 @@ int FixMobileHRestoredStructure( CANON_GLOBALS *pCG,
 
         if (0 == pc2i->nNumTgNHInChI + pc2i->nNumTgNH2InChI && pc2i->nNumTgOHInChI && !cur_success)
         {
-            /* transfer an attachement to N */
+            /* transfer an attachment to N */
             for (itg = 0; itg < pTCGroups->num_tgroups; itg++)
             {
                 pTg = pBNS->vert + pTCGroups->pTCG[itg].nVertexNumber;
@@ -702,7 +702,7 @@ int FixMobileHRestoredStructure( CANON_GLOBALS *pCG,
         {
             if (pc2i->nNumTgNHInChI + pc2i->nNumTgNH2InChI && pc2i->nNumTgOInChI && !cur_success)
             {
-                /* change an attachement to N from H to (-) */
+                /* change an attachment to N from H to (-) */
                 for (itg = 0; itg < pTCGroups->num_tgroups && !cur_success; itg++)
                 {
                     pTg = pBNS->vert + pTCGroups->pTCG[itg].nVertexNumber;
@@ -814,7 +814,7 @@ int FixMobileHRestoredStructure( CANON_GLOBALS *pCG,
         /*          original has single taut. group or more                          */
         /*          tautomeric endpoints.                                            */
         /* Solution: Find -N< and allow (+) charge change                            */
-        /*           Fix all charges and taut attachments exept                      */
+        /*           Fix all charges and taut attachments except                     */
         /*           =N- and =O (taut. endpoints)                                    */
         /*           Increment st_edge.cap on (+/-) vertex => add (+) charge to -N<  */
         /*           Increment tot. charge in other places                           */

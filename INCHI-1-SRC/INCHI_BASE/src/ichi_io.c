@@ -1421,7 +1421,7 @@ void inchi_strbuf_reset(INCHI_IOS_STRING* buf)
 
 /****************************************************************************
 Close INCHI_IOS_STRING object holding an expandable buffer string,
-    free previously allocated sring memory
+    free previously allocated string memory
 ****************************************************************************/
 void inchi_strbuf_close(INCHI_IOS_STRING* buf)
 {

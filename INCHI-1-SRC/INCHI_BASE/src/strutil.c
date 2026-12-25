@@ -4055,7 +4055,7 @@ int get_iat_number(int el_number)
 
 /*****************************************************************************
  * (@nnuk : Nauman Ullah Khan)
- * Array only to be used for molecular inorganics. It is seperate from the ElData
+ * Array only to be used for molecular inorganics. It is separate from the ElData
  * array in util.c file. The need for duplicate array arrives as in molecular inorganics
  * we need a change in metal type. Some changes include an upgrade from lower metal
  * type to higher metal type (meaning : more valences of an atom can be used).
@@ -5225,7 +5225,7 @@ int invert_parities(const INChI *inchi,
  * @param orig_inp_data Pointer to original input atom data
  * @param inchi Pointer to INChI structure
  * @param aux Pointer to INChI auxiliary data
- * @return Retruns 1 if not V3000, otherwise 0
+ * @return Returns 1 if not V3000, otherwise 0
  */
 int set_EnhancedStereo_t_m_layers( const ORIG_ATOM_DATA *orig_inp_data,
                                    const INChI *inchi,

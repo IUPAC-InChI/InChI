@@ -926,7 +926,7 @@ void CurTreeKeepLastAtomsOnly( CUR_TREE *cur_tree, int tpos, int shift )
 {   /*  on first entry: shift = 1; other values may occur in subsequent recursion */
     /*  cur_tree[cur_tree->cur_len - shift] is the length of a segment */
     /*  action: remove all atoms except the last from all segments
-                that have length value positon to the right from tpos */
+                that have length value position to the right from tpos */
     int cur_length_pos;
     if (cur_tree && cur_tree->tree && ( cur_length_pos = cur_tree->cur_len - shift ) > tpos)
     {
@@ -942,7 +942,7 @@ void CurTreeKeepLastAtomsOnly( CUR_TREE *cur_tree, int tpos, int shift )
             /*  (current segment length) distance from the last tree element has not changed */
             cur_tree->tree[cur_tree->cur_len - shift] = 2;
             /*  add 3 to move to the previous segment length position */
-            shift += 3; /*  lenghth = 3 accounts for 3 currently present. segment items:
+            shift += 3; /*  length = 3 accounts for 3 currently present. segment items:
                             (1) the last atom, (2) rank, (3) length value */
         }
         else

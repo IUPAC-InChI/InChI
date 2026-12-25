@@ -523,8 +523,8 @@ typedef struct tagInfoAtomData
     AT_NUMB *pStereoFlags;
 
     int nNumRemovedProtons;
-    int num_removed_iso_H;           /* number of exchangable isotopic H     */
-    NUM_H num_iso_H[NUM_H_ISOTOPES]; /* number of exchangable isotopic H     */
+    int num_removed_iso_H;           /* number of exchangeable isotopic H     */
+    NUM_H num_iso_H[NUM_H_ISOTOPES]; /* number of exchangeable isotopic H     */
     char szRemovedProtons[MAX_LEN_REMOVED_PROTONS];
 } INF_ATOM_DATA;
 

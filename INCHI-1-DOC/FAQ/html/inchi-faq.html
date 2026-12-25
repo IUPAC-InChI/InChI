@@ -1117,7 +1117,7 @@ h3 {
     <!-- 8.7 Block Start -->
     <blockquote>
         <h3><a name="8.7">8.7. Why does InChI show no stereo marks for tetrahedral centers which are actually present in the molecule (though none of the precise configurations is known)?</a></h3>
-        <p>By default, InChI Software does not include in the Identifer an unknown/undefined stereo designation unless at least one defined stereocenter is present in the input structure. In particular, a single unknown/undefined stereocenter will not appear in the InChI string.</p>
+        <p>By default, InChI Software does not include in the Identifier an unknown/undefined stereo designation unless at least one defined stereocenter is present in the input structure. In particular, a single unknown/undefined stereocenter will not appear in the InChI string.</p>
         <p>This is always true for Standard InChI.</p>
         <p>The evident reason is that, in general, the explicit indication of completely unknown stereo would just add irrelevant information to the identifier.</p>
         <p>However, one may specifically create Non-standard InChI with unconditionally shown unknown/undefined stereo; see topic <a href="#15.22">15.22 "What does SUU do?"</a> of this FAQ.</p>
@@ -1832,7 +1832,7 @@ h3 {
     <!-- 15.12 Block Start -->
     <blockquote>
         <h3><a name="15.12">15.12. Other than a connection table, what is needed to generate an InChI?</a></h3>
-        <p>Nothing, if you are generating a Standard InChI which uses the most common default options designed for inter-operability.</p>
+        <p>Nothing, if you are generating a Standard InChI which uses the most common default options designed for interoperability.</p>
         <p>If you choose to generate non-standard InChI, you need to select additional options. The most important options are summarized below.</p>
         <p>If the species has potentially mobile hydrogen atoms, the user needs to specify whether to represent the substance assuming H-mobility as associated with tautomerization (default) or as a substance with all H-atoms fixed (option <a href="#15.24">FixedH</a>).</p>
         <p>Also, if the structure is organometallic, the user needs to specify whether the fully bonded structure will be appended to the disconnected metal atoms structure (<a href="#15.23">RecMet</a> options). Except for compounds composed entirely of covalent bonds, this representation is generally not preferable (as the InChI will contain a layer that may depend on drawing conventions).</p>
@@ -1945,7 +1945,7 @@ h3 {
     <!-- 15.22 Block Start -->
     <blockquote>
         <h3><a name="15.22">15.22. What does the SUU option do?</a></h3>
-        <p>By default, InChI Software does not include in the Identifer an unknown/undefined stereocenter unless at least one defined stereo feature is present in the input structure.</p>
+        <p>By default, InChI Software does not include in the Identifier an unknown/undefined stereocenter unless at least one defined stereo feature is present in the input structure.</p>
         <p>The SUU ("always Show Unknown or Undefined stereo") option is intended to alter this behavior. Using SUU results in inclusion of unknown/undefined stereo in all cases.</p>
         <div class="center">
             <img src="images/15_22-1.png" width="713" height="385" alt="">

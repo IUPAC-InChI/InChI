@@ -1365,7 +1365,7 @@ int InchiToAtom( INCHI_IOSTREAM *inp_file,
                                             }
                                             else
                                             {
-                                                TREAT_ERR( *err, 0, "Cannot find non-metal stereobond neighor (0D)" );
+                                                TREAT_ERR( *err, 0, "Cannot find non-metal stereobond neighbor (0D)" );
                                             }
                                         }
                                     }

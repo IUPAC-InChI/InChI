@@ -1365,7 +1365,7 @@ int ReadCommandLineParms( int argc, const char *argv[],
 #ifdef BUILD_WITH_ENG_OPTIONS
             else if (!inchi_stricmp( pArg, "KeepBalanceP" ))
             {
-                /* When spliting InChI Identifiers into components: */
+                /* When splitting InChI Identifiers into components: */
                 /* If MobileH output then add p to each component;  */
                 /* Otherwise add one more component containing balance */
                 /* of protons and exchangeable isotopic H */
@@ -1915,7 +1915,7 @@ int ReadCommandLineParms( int argc, const char *argv[],
 #ifdef TARGET_LIB_FOR_WINCHI
     if (!( bDisplay & 1 ))
     {
-        bOutputStyle &= ~( INCHI_OUT_PLAIN_TEXT_COMMENTS ); /* do not ouput comments in wINChI text file results */
+        bOutputStyle &= ~( INCHI_OUT_PLAIN_TEXT_COMMENTS ); /* do not output comments in wINChI text file results */
     }
     else
     {
@@ -1975,11 +1975,11 @@ int ReadCommandLineParms( int argc, const char *argv[],
     if (bFixFB2)
     {
 #if ( FIX_ISO_FIXEDH_BUG == 1 )
-        ip->bTautFlags |= TG_FLAG_FIX_ISO_FIXEDH_BUG; /* accomodate FIX_ISO_FIXEDH_BUG */
+        ip->bTautFlags |= TG_FLAG_FIX_ISO_FIXEDH_BUG; /* accommodate FIX_ISO_FIXEDH_BUG */
 #endif
 
 #if ( FIX_TERM_H_CHRG_BUG == 1 )
-        ip->bTautFlags |= TG_FLAG_FIX_TERM_H_CHRG_BUG; /* accomodate FIX_TERM_H_CHRG_BUG */
+        ip->bTautFlags |= TG_FLAG_FIX_TERM_H_CHRG_BUG; /* accommodate FIX_TERM_H_CHRG_BUG */
 #endif
 
 #if ( FIX_TRANSPOSITION_CHARGE_BUG == 1 )

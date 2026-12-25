@@ -606,7 +606,7 @@ total_restart:
 
                         if (c > 0 && !pCS->bStereoIsBetter)
                         {
-                            /*  bond entry is less than the previusly found */
+                            /*  bond entry is less than the previously found */
                             pCS->bStereoIsBetter = bStereoIsBetterWasSetHere = 1;
                             prevBond2 = pCS->LinearCTStereoDble[nNumMappedBonds];
                         }
@@ -903,7 +903,7 @@ total_restart:
 
                             if (c > 0 && !pCS->bStereoIsBetter)
                             {
-                                /*  bond_parity is less than the previusly found */
+                                /*  bond_parity is less than the previously found */
                                 pCS->bStereoIsBetter = bStereoIsBetterWasSetHere = 1;
                                 prevBond2 = pCS->LinearCTStereoDble[nNumMappedBonds];
                             }
@@ -1031,7 +1031,7 @@ total_restart:
         {
             pCS->LinearCTStereoDble[nNumMappedBonds] = prevBond;
             CurTreeSetPos( cur_tree, tpos1 );
-            /*  Occurs when atoms are not really equvalent ( -O= without positive charge in "aromatic" ring) */
+            /*  Occurs when atoms are not really equivalent ( -O= without positive charge in "aromatic" ring) */
             return 0; /* Happens for ID=92439,100318,100319 when EXCL_ALL_AROM_BOND_PARITY=0 and
                        * nNumChoices=0.
                        * Results from impossible previous mapping of symmetric relatively
@@ -1482,7 +1482,7 @@ bypass_next_canon_rank_check:
 
                     if (c > 0 && !pCS->bStereoIsBetter)
                     {
-                        /*  stereo center entry is less than the previusly found */
+                        /*  stereo center entry is less than the previously found */
                         pCS->bStereoIsBetter = bStereoIsBetterWasSetHere = 1;
                         prevAtom2 = pCS->LinearCTStereoCarb[nNumMappedAtoms];
                     }
@@ -1744,7 +1744,7 @@ bypass_next_canon_rank_check:
                     /*  avoid redundant repetitions: */
                     /*  check if neighbors mappings have altered another stereo center parity */
                     if (!nSymmStereo && !might_change_other_atom_parity( at, num_atoms, at_to1,
-                        pRankStack2[nSP[lvl]] /* ranks after neigbors mapping */,
+                        pRankStack2[nSP[lvl]] /* ranks after neighbors mapping */,
                         pRankStack2[nStackPtr[istk]] /* ranks before the mapping neighbors */ ))
                     {
                         goto done;

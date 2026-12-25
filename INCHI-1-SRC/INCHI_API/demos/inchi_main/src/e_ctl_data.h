@@ -30,7 +30,7 @@ typedef struct tagStructData {
 
 
 /* SDF treatment */
-#define MAX_SDF_VALUE        255 /* max lenght of the SDFile data value */
+#define MAX_SDF_VALUE        255 /* max length of the SDFile data value */
 #define MAX_SDF_HEADER        64 /* max length of the SDFile data header */
 
 /***********************************************/
@@ -201,7 +201,7 @@ EXPOZZ_SCHEME;
 #define INCHI_OUT_SDFILE_SPLIT          0x1000   /* Split SDfile into components */
 /*^^^ */
 #define INCHI_OUT_FIX_TRANSPOSITION_CHARGE_BUG 0x2000
-                                    /* used to accomodate FIX_TRANSPOSITION_CHARGE_BUG */
+                                    /* used to accommodate FIX_TRANSPOSITION_CHARGE_BUG */
 /*^^^ */
 #define INCHI_OUT_STDINCHI 0x4000
 #define INCHI_OUT_SAVEOPT  0x8000

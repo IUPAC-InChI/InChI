@@ -695,7 +695,7 @@ int CreateCompositeNormAtom(COMP_ATOM_DATA* composite_norm_data,
                 {
                     continue;
                 }
-                /* find k = the normaized structure index */
+                /* find k = the normalized structure index */
                 if ( jj == TAUT_INI )
                 {
                     if ( all_inp_norm_data[i][j].bExists &&
@@ -773,7 +773,7 @@ int CreateCompositeNormAtom(COMP_ATOM_DATA* composite_norm_data,
                     continue;
                 }
                 /* djb-rwth: removing redundant code */
-                /* find k = the normaized structure index */
+                /* find k = the normalized structure index */
                 if ( jj == TAUT_INI )
                 {
                     if ( all_inp_norm_data[i][j].bExists && all_inp_norm_data[i][j].at_fixed_bonds )
@@ -1434,7 +1434,7 @@ int OAD_ValidatePolymerAndPseudoElementData(ORIG_ATOM_DATA* orig_at_data,
     OAD_ValidateAndSortOutPseudoElementAtoms(orig_at_data, treat_polymers, bNPZz, &err, pStrErr);
     /* Here we:
                 Make more polymer and pseudoatom data checks
-                Convert both "*" and "Zz" temporarily to "Zy" (polymer-unrelated interal pseudoatoms)
+                Convert both "*" and "Zz" temporarily to "Zy" (polymer-unrelated internal pseudoatoms)
                 If applicable, check each CRU and back-convert "Zy" to "Zz" (polymer-related
                 pseudoelement atoms) if they are for valid bi-undef-end CRU
     */
@@ -3325,7 +3325,7 @@ void OAD_Polymer_SetAtProps(OAD_Polymer* pd,
         /* SRU contains ring[s], proceed with them following (not totally) the IUPAC guidelines */
         for ( k = 0; k < nat; k++ )
         {
-            /* Browse 0-based original atoms, go to 1-based cano nums domain if cano_nums mapping is suppied */
+            /* Browse 0-based original atoms, go to 1-based cano nums domain if cano_nums mapping is supplied */
             int atnum = at[k].orig_at_number, index = k;
             if ( cano_nums )
             {
@@ -3775,7 +3775,7 @@ void OAD_Polymer_SmartReopenCyclizedUnits(OAD_Polymer* p,
     int i;
     /* djb-rwth: fixing oss-fuzz issue #68329 */
     OAD_AtProps* aprops = (OAD_AtProps*)inchi_calloc((long long)nat + 1, sizeof(OAD_AtProps)); /* djb-rwth: cast operator added */
-    /* nat + 1: add extra element for possibe 1-based indexing */
+    /* nat + 1: add extra element for possible 1-based indexing */
 
     if ( !p )
     {
@@ -3808,7 +3808,7 @@ void OAD_Polymer_SmartReopenCyclizedUnits(OAD_Polymer* p,
         inchi_free(aprops); /* djb-rwth: avoiding memory leak */
         return;
     }
-    OAD_Polymer_SetAtProps(p, at, nat, num_inp_bonds, aprops, NULL); /* NULL as we alredy are in 1-based cano_nums while at i2s/i2i*/
+    OAD_Polymer_SetAtProps(p, at, nat, num_inp_bonds, aprops, NULL); /* NULL as we already are in 1-based cano_nums while at i2s/i2i*/
     for ( i = 0; i < p->n; i++ )
     {
         if ( p->units[i] ) /* djb-rwth: fixing oss-fuzz issue #68329 */

@@ -26,7 +26,7 @@
 #define ARR_DIM 3 /* djb-rwth: default dimension of arrays */
 
 /*  criteria for ill-defined */
-#define MIN_ANGLE             0.10    /*  5.73 degrees */ /* treshold for proximity to in-line angle of 180 deg */
+#define MIN_ANGLE             0.10    /*  5.73 degrees */ /* threshold for proximity to in-line angle of 180 deg */
 #define MIN_SINE              0.03    /*min edge/plane angle in case the tetrahedra has significantly different edge length */
 #define MIN_ANGLE_RELAXED     0.001
 #define MIN_SINE_RELAXED      0.001
@@ -446,7 +446,7 @@ int Get2DTetrahedralAmbiguity( CANON_GLOBALS *pCG,
         }
         */
 
-        /* look at all bonds and continue (circle therough the beginning) as long as the current bond is Up */
+        /* look at all bonds and continue (circle through the beginning) as long as the current bond is Up */
         for (i = 0; i < nNumNeigh || bPrev_Up; i++)
         {
             if (nBondType[nBondOrder[i % nNumNeigh]] > 0)
@@ -720,7 +720,7 @@ int Get2DTetrahedralAmbiguity( CANON_GLOBALS *pCG,
                     {
                         /*
                         * Up, In Plane, Dn, In Plane. Undefined if angle between
-                        * two In Plane bonds is wuthin pi +/- 2*arcsine(1/sqrt(8)) interval
+                        * two In Plane bonds is within pi +/- 2*arcsine(1/sqrt(8)) interval
                         * That is, 138.5 to 221.4 degrees; for certainty the interval is
                         * increased by 5.7 degrees at each end to
                         * 134.8 to 227.1 degrees
@@ -1286,7 +1286,7 @@ int bInpAtomHasRequirdNeigh( inp_ATOM *at,
                              int bStereoAtZz )
 {
     /* RequirdNeighType:
-          reqired neighbor types (bitmap):
+          required neighbor types (bitmap):
                0 => any neighbors
                1 => no terminal hydrogen atom neighbors
                2 => no terminal -X and -XH together (don't care about -X, -XH bond type, charge, radical)
@@ -1460,7 +1460,7 @@ int bCanInpAtomBeAStereoCenter( inp_ATOM *at,
     static const S_CHAR  cRequirdNeigh[] = { CREQUIRDNEIGH1  CREQUIRDNEIGH2  CREQUIRDNEIGH3 };
 
     static const int n = sizeof( szElem ) / sizeof( szElem[0] );
-    /* reqired neighbor types (bitmap):
+    /* required neighbor types (bitmap):
        0 => check bonds only
        1 => no terminal hydrogen atom neighbors
        2 => no terminal -X and -XH together (don't care the bond type, charge, radical)
@@ -2376,7 +2376,7 @@ int half_stereo_bond_parity( inp_ATOM *at,
     /*  new basis: pnt[p0], pnt[p1], pnt[p2]; set z-coord sign and make abs(pnt[p2]) = 1 */
     mult3( pnt[p2], ( pnt[p2][2] > 0.0 ? 1.0 : -1.0 ) / tmp[p2], pnt[p2] ); /*  unit vector in the new z-axis direction */
 
-    min_tmp = dot_prod3( at_coord[0], pnt[p2] ); /*  non-planarity measure (sine): hight of at_coord[] pyramid */
+    min_tmp = dot_prod3( at_coord[0], pnt[p2] ); /*  non-planarity measure (sine): height of at_coord[] pyramid */
     mult3( pnt[p2], min_tmp, pnt[p0] ); /*  vector height of the pyramid, ideally 0 */
     /*  find new pnt[p0] = projection of at_coord[p0] on plane orthogonal to pnt[p2] */
     tmp[p0] = len3((double *)diff3( at_coord[0], pnt[p0], pnt[p0] ) ); /* djb-rwth: cast operator added for compatibility */
@@ -3781,7 +3781,7 @@ int set_stereo_atom_parity( CANON_GLOBALS *pCG,
     if (LooseTSACheck)
     {
         /* Relax check for principal 3-atomic angles close to 180 deg, for 2D tetrahedron, to account for           */
-        /* large cycles drawn as appear after applying some structure 'cleaning' algorithms/softwares               */
+        /* large cycles drawn as appear after applying some structure 'cleaning' algorithms/software               */
 
         if (at[cur_at].nNumAtInRingSystem >= 3) /* Ensure that central atom is in ring (ideally, one should check   */
                                                 /* also that neighbors are in-ring, and for large enough ring)      */
@@ -4126,7 +4126,7 @@ int set_stereo_atom_parity( CANON_GLOBALS *pCG,
                     rmin *= z;
                 }
 #else
-                /* Comparing the original bond lengths to lenghts derived from normalized to 1 */
+                /* Comparing the original bond lengths to lengths derived from normalized to 1 */
                 /* This bug leads to pronouncing legitimate stereogenic atoms */
                 /* connected by 3 bonds "undefined" if in a nicely drawn 2D structure */
                 /* bond lengths are about 20 or greater. Reported by Reinhard Dunkel 2005-08-05 */
@@ -4181,7 +4181,7 @@ int set_stereo_atom_parity( CANON_GLOBALS *pCG,
     {
         if (num_z == 0 || are_4at_in_one_plane( at_coord, vMinSine ))
         {
-            /*  all four neighours in xy plane: undefined geometry. */
+            /*  all four neighbours in xy plane: undefined geometry. */
             if (num_z > 0)
             {
                 bAmbiguous |= AMBIGUOUS_STEREO;
@@ -4743,7 +4743,7 @@ int ReconcileCmlIncidentBondParities( inp_ATOM *at,
 
         icur2neigh = (int) at[cur_atom].sn_ord[i];
         inxt2neigh = (int) at[nxt_atom].sn_ord[j];
-        /* Parity of at[cur_atom].neighbor[] premutation to reach this order: { next_atom, neigh_atom, ...} */
+        /* Parity of at[cur_atom].neighbor[] permutation to reach this order: { next_atom, neigh_atom, ...} */
 
         /* 1. move next_atom  from position=icur2nxt to position=0 =>
          *         icur2nxt permutations
@@ -4755,7 +4755,7 @@ int ReconcileCmlIncidentBondParities( inp_ATOM *at,
         cur_order_parity = ( 4 + icur2nxt + icur2neigh + ( icur2neigh > icur2nxt ) ) % 2;
 
         /* Same for next atom: */
-        /* parity of at[nxt_atom].neighbor[] premutation to reach this order: { cur_atom, neigh_atom, ...} */
+        /* parity of at[nxt_atom].neighbor[] permutation to reach this order: { cur_atom, neigh_atom, ...} */
         nxt_order_parity = ( 4 + inxt2cur + inxt2neigh + ( inxt2neigh > inxt2cur ) ) % 2;
         nxt_parity = visited[nxt_atom] % 10;
 
@@ -4775,7 +4775,7 @@ int ReconcileCmlIncidentBondParities( inp_ATOM *at,
                    For C (cis)   the values are (1,2) or (2,1)
                    The fact that one pair = another with inverted parities, namely
                    Inv(1,1) = (2,2) and Inv(1,2) = (2,1), allows to
-                   simultaneouly invert parities of the current bond end atoms
+                   simultaneously invert parities of the current bond end atoms
                    (at[cur_atom].sb_parity[i], at[nxt_atom].sb_parity[j])
                    so that the final current atom parity cur_parity
                    calculated later in stereochemical canonicalization for

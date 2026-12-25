@@ -1136,7 +1136,7 @@ int CreateOneStructureINChI(CANON_GLOBALS* pCG,
             goto exit_cycle;
         }
     }
-    /* tranfer flags from INChI_Aux to sd */
+    /* transfer flags from INChI_Aux to sd */
 
 
     {

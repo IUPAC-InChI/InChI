@@ -21,7 +21,7 @@ void print_time( void );
 /* For portability - use own version of stricmp and memicmp */
 int own_stricmp( const char *s1, const char *s2 );
 int  own_memicmp( const void*, const void*, size_t );
-/* Yet anothe helper */
+/* Yet another helper */
 char* get_substr_in_between( char *s, char *pat1, char *pat2, char *buf, size_t max_symbols, size_t *copied );
 
 

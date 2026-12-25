@@ -688,7 +688,7 @@ exit_function:
 
 translate_RetVal:
 
-    /* Close inernal I/O streams */
+    /* Close internal I/O streams */
     inchi_ios_close( log_file );
     inchi_ios_close( out_file );
     inchi_ios_close( prb_file );
@@ -2110,7 +2110,7 @@ int INCHI_DECL GetStringLength( char *p )
  option /InChI2InChI is not needed
  inchi_InputINCHI is created by the user;
  strings in inchi_Output are allocated and deallocated by InChI
- inchi_Output does not need to be initilized out to zeroes;
+ inchi_Output does not need to be initialized out to zeroes;
  see FreeINCHI() on how to deallocate it
 ****************************************************************************/
 int INCHI_DECL GetINCHIfromINCHI( inchi_InputINCHI *inpInChI,

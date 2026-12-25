@@ -878,7 +878,7 @@ int FillTautLinearCT2( CANON_GLOBALS *pCG,
             }
         }
 
-        /*  Sort enpoints within each tautomeric group according to the canonical ranks */
+        /*  Sort endpoints within each tautomeric group according to the canonical ranks */
         pCG->m_pn_RankForSort = nRank;
         for (i = 0; i < num_t_groups; i++)
         {
@@ -1407,7 +1407,7 @@ VII. Optimize isotopic stereo descriptors (optimized)
     /* tautomeric structure */
     int bTaut = ( num_at_tg > num_atoms ) && pCS->t_group_info && pCS->t_group_info->num_t_groups && pCS->t_group_info->t_group;
 
-    /* special case: induced by exchangable isotopic H inequivalence of atoms in formally non-tautomeric structure */
+    /* special case: induced by exchangeable isotopic H inequivalence of atoms in formally non-tautomeric structure */
     int bIsoXchgH = pCS->t_group_info && pCS->t_group_info->nNumIsotopicEndpoints > 1 &&
         pCS->t_group_info->nIsotopicEndpointAtomNumber && pCS->t_group_info->nIsotopicEndpointAtomNumber[0] &&
         ( pCS->t_group_info->bTautFlagsDone & ( TG_FLAG_FOUND_ISOTOPIC_H_DONE | TG_FLAG_FOUND_ISOTOPIC_ATOM_DONE ) )
@@ -1416,7 +1416,7 @@ VII. Optimize isotopic stereo descriptors (optimized)
 
     /* bHasIsotopicCanonData==0 means
      *       (1) No isotopic atoms in the component OR
-     *       (2) the component has only exchangable isotopic H that do not change canonical numbering and equivalence.
+     *       (2) the component has only exchangeable isotopic H that do not change canonical numbering and equivalence.
      */
     T_GROUP_INFO *t_group_info1 = bTaut ? pCS->t_group_info : NULL;
 

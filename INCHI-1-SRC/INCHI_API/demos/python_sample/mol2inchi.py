@@ -95,7 +95,7 @@ def cl_parser():
                       type='int', action='store',
                       help='number of the last record to be converted')
     parser.add_option('-x', '--aux', dest='aux', 
-                    help='print auxilary info', default=False, action='store_true')
+                    help='print auxiliary info', default=False, action='store_true')
     parser.add_option('-k', '--key', dest='key', 
                     help='calculate InChIKey', default=False, action='store_true')
     parser.add_option('-z', '--xtra', dest='xtra', 
