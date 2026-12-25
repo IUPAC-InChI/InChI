@@ -1796,7 +1796,8 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
         if (!fail)
         {
             lrtrim( stmplong, &len );
-            strcpy(ctab->sgroups.group[index]->smt, stmplong);
+            mystrncpy( ctab->sgroups.group[index]->smt, stmplong,
+                       sizeof( ctab->sgroups.group[index]->smt ) );
         }
         if (fail)
         {
