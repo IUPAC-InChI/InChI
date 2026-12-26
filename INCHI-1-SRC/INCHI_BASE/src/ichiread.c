@@ -9143,6 +9143,13 @@ int ParseSegmentMobileH(const char* str,
                 goto exit_function;
             }
 #endif
+            /* duplicated components must have the source's atom count,
+               otherwise the copy below reads past the source arrays */
+            if (pInChI[iComponent + i].nNumberOfAtoms != pInChI[iComponent].nNumberOfAtoms)
+            {
+                ret = RI_ERR_SYNTAX; /* syntax error */
+                goto exit_function;
+            }
             /* djb-rwth: fixing oss-fuzz issue #69699 */
             if (nNum_H(iComponent)) /* djb-rwth: fixing GH issues #27/#28 */
             {
