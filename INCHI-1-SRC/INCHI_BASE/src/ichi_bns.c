@@ -31,7 +31,7 @@ Normalization related procedures
 
 #define BNS_MARK_ONLY_BLOCKS        1  /* 1 => find only blocks, do not search for ring systems */
 #define ALLOW_ONLY_SIMPLE_ALT_PATH  0  /* 0 => allow alt. path to contain same bond 2 times (in opposite directions) */
-#define CHECK_TG_ALT_PATH           0  /* 1=> when chacking alt path of a tautomeric atom modify
+#define CHECK_TG_ALT_PATH           0  /* 1=> when checking alt path of a tautomeric atom modify
 t-group, not the atom */
 /* 0=> old mode */
 
@@ -796,7 +796,7 @@ int EliminatePlusMinusChargeAmbiguity( BN_STRUCT *pBNS, int num_atoms )
             ineigh1 = ALTP_THIS_ATOM_NEIGHBOR( pBNS->alt_path, i );  /* v1->v2 neighbor */
                                                                      /*ineigh2 = ALTP_NEXT_ATOM_NEIGHBOR(pBNS->alt_path, i);*/  /* v2->v1 neighbor */
             edge = pBNS->edge + pBNS->vert[v1].iedge[ineigh1];
-            /* follow the BN Structure, not the inp_ATOM, to take care of swithching to
+            /* follow the BN Structure, not the inp_ATOM, to take care of switching to
             t-groups, c-groups or other fictitious edges/vertices
             */
             v2 = edge->neighbor12 ^ v1;
@@ -1047,7 +1047,7 @@ int SubtractOrChangeAtHChargeBNS( BN_STRUCT *pBNS,
             ineigh1 = ALTP_THIS_ATOM_NEIGHBOR( pBNS->alt_path, i );  /* v1->v2 neighbor */
                                                                      /*ineigh2 = ALTP_NEXT_ATOM_NEIGHBOR(pBNS->alt_path, i);*/  /* v2->v1 neighbor */
             edge = pBNS->edge + pBNS->vert[v1].iedge[ineigh1];
-            /* follow the BN Structure, not the inp_ATOM, to take care of swithching to
+            /* follow the BN Structure, not the inp_ATOM, to take care of switching to
             t-groups, c-groups or other fictitious edges/vertices
             */
             v2 = edge->neighbor12 ^ v1;
@@ -1194,7 +1194,7 @@ int SetBondsFromBnStructFlow( BN_STRUCT *pBNS,
             ineigh1 = ALTP_THIS_ATOM_NEIGHBOR( pBNS->alt_path, i );  /* v1->v2 neighbor */
             ineigh2 = ALTP_NEXT_ATOM_NEIGHBOR( pBNS->alt_path, i );  /* v2->v1 neighbor */
             edge = pBNS->edge + pBNS->vert[v1].iedge[ineigh1];
-            /* follow the BN Structure, not the inp_ATOM, to take care of swithching to
+            /* follow the BN Structure, not the inp_ATOM, to take care of switching to
             t-groups, c-groups or other fictitious edges/vertices
             */
 
@@ -1330,7 +1330,7 @@ int MarkAtomsAtTautGroups( BN_STRUCT *pBNS,
             ineigh1 = ALTP_THIS_ATOM_NEIGHBOR( pBNS->alt_path, i );  /* v1->v2 neighbor */
             ineigh2 = ALTP_NEXT_ATOM_NEIGHBOR(pBNS->alt_path, i);  /* v2->v1 neighbor */ /* djb-rwth: ignoring LLVM warning: possible presence of global variables */
             edge = pBNS->edge + pBNS->vert[v1].iedge[ineigh1];
-            /* follow the BN Structure, not the inp_ATOM, to take care of swithching to
+            /* follow the BN Structure, not the inp_ATOM, to take care of switching to
             t-groups, c-groups or other fictitious edges/vertices
             */
             v2 = edge->neighbor12 ^ v1;
@@ -5344,7 +5344,7 @@ int mark_alt_bonds_and_taut_groups( struct tagINCHI_CLOCK   *ic,
     again:
     */
 
-    /* Allocate Balanced Network Data Strucures; replace Alternating bonds with Single */
+    /* Allocate Balanced Network Data Structures; replace Alternating bonds with Single */
     if (( pBNS = AllocateAndInitBnStruct( at, num_atoms,
                                           BNS_ADD_ATOMS, BNS_ADD_EDGES,
                                           max_altp, &num_changed_bonds ) )
@@ -5705,7 +5705,7 @@ int mark_alt_bonds_and_taut_groups( struct tagINCHI_CLOCK   *ic,
 
                 if (*pbTautFlags & TG_FLAG_TEST_TAUT2_SALTS)
                 {
-                    /*********** Requested one or more "salt" attachement migrartion test ********/
+                    /*********** Requested one or more "salt" attachment migrartion test ********/
                     if (!nChanges && salt_pass && salt_step)
                     {
                         break;  /* done */
@@ -5785,7 +5785,7 @@ int mark_alt_bonds_and_taut_groups( struct tagINCHI_CLOCK   *ic,
                 else
                 {
                     /* !( *pbTautFlags & TG_FLAG_TEST_TAUT2_SALTS ) */
-                    /*************** Requested only one attachement migration test **********/
+                    /*************** Requested only one attachment migration test **********/
                     if (!nChanges && salt_pass)
                     {
                         /* One attachment migration */
@@ -8102,7 +8102,7 @@ int SetRadEndpoints2( CANON_GLOBALS *pCG,
         }
         if (!ret && pBD->nNumRadEndpoints >= 2)
         {
-            /* Sort by: primary_key=radical locations, secondary_key=radical endoint */
+            /* Sort by: primary_key=radical locations, secondary_key=radical endpoint */
 
             qsort( pBD->RadEndpoints, pBD->nNumRadEndpoints / 2, 2 * sizeof( pBD->RadEndpoints[0] ), cmp_rad_endpoints );
 
@@ -8270,7 +8270,7 @@ int SetRadEndpoints2( CANON_GLOBALS *pCG,
                 nNumEdges += ( pBD->RadEndpoints[j + 1] != -1 ); /* immobile radicals have one edge only */
             }
             /* Add new aux vertex to the radical atom/vertex making st_cap-st_flow=0 */
-            /* in case of immobile radical there will be no additional eddges since nNumEdges=0 */
+            /* in case of immobile radical there will be no additional edges since nNumEdges=0 */
             vRad = bAddNewVertex( pBNS, wRad, delta, delta, nNumEdges + 1, &nDots );
             if (IS_BNS_ERROR( vRad ))
             {
@@ -8622,7 +8622,7 @@ int bExistsAltPath( CANON_GLOBALS *pCG,
     * because some of the bonds are effectively removed and dots
     * (vertex st-caps) may be added
     * -- to make sure there is no (+) charge on a tautomeric endpoint
-    * -- to fix positions of moveable tautomeric attachements
+    * -- to fix positions of moveable tautomeric attachments
     *    (H and (-)-charges) at the ends of an alt path
     */
 
@@ -9091,7 +9091,7 @@ int ReInitBnStruct( BN_STRUCT *pBNS,
                 {
                     iedgefict = pBNS->vert[vfict].iedge[kfict]; /* fictitious edge to the endpoint */
                     endpoint = pBNS->edge[iedgefict].neighbor12 ^ vfict;  /* the endpoint */
-                                                                          /* To simlify restore cap and flow in ALL edges to the endpoint */
+                                                                          /* To simplify restore cap and flow in ALL edges to the endpoint */
                     if (bRemoveGroupsFromAtoms && endpoint < num_at)
                     {
                         at[endpoint].c_point = 0;
@@ -9328,7 +9328,7 @@ int AddTGroups2BnStruct( CANON_GLOBALS *pCG,
             edge->forbidden &= pBNS->edge_forbidden_mask;
 #endif
             /* Later include case when the charge change allows the endpoint to become tautomeric */
-            /* mark endoint having moveable H atom with flow=1 */
+            /* mark endpoint having moveable H atom with flow=1 */
 
             /* -- old "no charges" version -- */
             /* if (at[endpoint].chem_bonds_valence == at[endpoint].valence) */
@@ -11314,7 +11314,7 @@ Before augmenting on the two paths, it is necessary to find delta(P).
 This can be done by following the paths and computing the minimum
 residual capacity of all edges on P. An edge on both P and P' counts
 for only half of its actual residual capacity, since augmentng on P by
-delta will simutaneously reduce its capacity on P' by delta.
+delta will simultaneously reduce its capacity on P' by delta.
 The path P can only be followed by using the switch-edges, as in PullFlow(...).
 FindPathCap( x, y, delta ) is a recursive procedure that finds the residual
 capacity on the portion of P between x and y. delta is the minimum capacity
@@ -12009,7 +12009,7 @@ an atom that is not N.
 
 n(orig) < n(revr) or nToBeRemovedByNormFromRevrs < 0 means:
 -----------------------------------------------------------
-- Too few protons were added by the Normalization to the Reconstructed Stucture
+- Too few protons were added by the Normalization to the Reconstructed Structure
 (a) n(orig) < 0 => protons were not added while they should have been added;
 Solution: move (-) to O by replacing =O with -O(-)
 (b) 0 <= n(orig) < n(revr) => too many protons were removed
@@ -12153,7 +12153,7 @@ int AddRemoveProtonsRestr( inp_ATOM *at,
                 {
                     continue;
                 }
-                /* Find bonds in reciprocal ajacency lists */
+                /* Find bonds in reciprocal adjacency lists */
                 for (i0 = 0; i0 < at[centp].valence && i != at[centp].neighbor[i0]; i0++)
                 {
                     ;

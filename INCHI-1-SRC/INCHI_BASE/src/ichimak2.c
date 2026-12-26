@@ -645,7 +645,7 @@ int CopyLinearCTStereoToINChIStereo( INChI_Stereo *Stereo,
                 }
 
                 /*  Parities can be only 1, 2, 3, 4. Therefore only mutually inverted pairs
-                 *  (t_parityInv, t_parity) = (1,2) or (2,1) statisfy conditions
+                 *  (t_parityInv, t_parity) = (1,2) or (2,1) satisfy conditions
                  *  (t_parityInv != t_parity) && (t_parityInv + t_parity == 3)
                  */
 

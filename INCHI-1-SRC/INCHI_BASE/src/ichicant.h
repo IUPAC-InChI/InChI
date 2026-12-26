@@ -45,7 +45,7 @@ typedef struct tagEQUIV_INFO {
     int* nCutVertexAtom; /* cut-vertex atom for the set of equivalent atoms */
     int* nFirstInSet;    /* first of equivalent atoms in the connected to the cut-vertex atom parts of the structure */
     int* nNumInSet;      /* number of the equivalent atoms connected to the cut-vertex atom */
-    int* nAtomNo;        /* eqivalent atom number */
+    int* nAtomNo;        /* equivalent atom number */
     int* nAddToRank;     /* number to add to the rank to normalize */
 } EQUIV_INFO;
 
@@ -270,8 +270,8 @@ typedef struct tagCanonStat {
 
     /* actual lengths if successfully calculated */
 
-    int               nLenCanonOrd;               /* Superceded by any of the following > 0 */
-    int               nLenCanonOrdTaut;           /* !!! Superceded by any of the following > 0 */
+    int               nLenCanonOrd;               /* Superseded by any of the following > 0 */
+    int               nLenCanonOrdTaut;           /* !!! Superseded by any of the following > 0 */
     int               nLenCanonOrdIsotopic;
     int               nLenCanonOrdIsotopicTaut;   /* !!! */
     int               nLenCanonOrdStereo;

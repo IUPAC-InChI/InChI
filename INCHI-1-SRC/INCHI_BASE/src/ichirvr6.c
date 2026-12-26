@@ -1174,7 +1174,7 @@ int FixRestoredStructureStereo( struct tagCANON_GLOBALS *pCG,
                 if (ret > 0)
                 {
                     ( *pnNumRunBNS )++;
-                    /* 3. Add  H to -NH and register increaded charge */
+                    /* 3. Add  H to -NH and register increased charge */
                     pStruct->at[aN].num_H++;
                     pTCGroups->total_charge++;
                     cur_success++; /* 01 */
@@ -1285,7 +1285,7 @@ int FixRestoredStructureStereo( struct tagCANON_GLOBALS *pCG,
         /*           Undef Stereo                                   */
         /* Since this bond parity is not known, it is UNDEFINED     */
         /*                                                          */
-        /* Solution: Move (+) from -NH2(+) to othe -N<              */
+        /* Solution: Move (+) from -NH2(+) to other -N<             */
         /*                                                          */
         /*----------------------------------------------------------*/
         int aN, i1, i2, ePlus; /* djb-rwth: removing redundant variables */

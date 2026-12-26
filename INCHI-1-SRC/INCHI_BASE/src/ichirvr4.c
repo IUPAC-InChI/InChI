@@ -314,7 +314,7 @@ int FixLessHydrogenInFormula(BN_STRUCT* pBNS,
                     }
                     if (ret == 1 && ((vPathEnd == v1 && vPathStart == v2) ||
                         (vPathEnd == v2 && vPathStart == v1)) &&
-                        nDeltaCharge <= 0  /* charge moving to this atom disappers*/) /* djb-rwth: addressing LLVM warnings */
+                        nDeltaCharge <= 0  /* charge moving to this atom disappears*/) /* djb-rwth: addressing LLVM warnings */
                     {
                         ret = RunBnsRestoreOnce(pBNS, pBD, pVA, pTCGroups);
                         (*pnNumRunBNS)++;
@@ -3469,7 +3469,7 @@ int OneInChI2Atom(INCHI_CLOCK* ic,
     if ((pStruct->num_inp_actual ? pStruct->num_inp_actual : num_inp) >= ip->first_struct_number && ret >= 0)
     {
         /* remove t-group markings and increment zero-order bonds,
-           otherwise MakeInChIOutOfStrFromINChI2() woild fail */
+           otherwise MakeInChIOutOfStrFromINChI2() would fail */
            /* --- moved to MakeInChIOutOfStrFromINChI2 ---
            IncrZeroBondsAndClearEndpts(pStruct->at2, pStruct->num_atoms, iComponent+1);
            CopySt2At( pStruct->at2, pStruct->st, pStruct->num_atoms );
@@ -3589,7 +3589,7 @@ int AddRemProtonsInRestrStruct(INCHI_CLOCK* ic,
                                         Do no preicess it
 
     nLink > 0 && num_componentsR > 0 => This is a Disconnected structure component;
-    (should not happen)                 It it is a result of (nLink-1)th Reconeected
+    (should not happen)                 It it is a result of (nLink-1)th Reconnected
                                         component disconnection (NOT IMPLEMENTED YET)
 
     nLink = 0                        => Process this component. It is either a reconnected
@@ -3795,7 +3795,7 @@ int AddRemIsoProtonsInRestrStruct(INCHI_CLOCK* ic,
                                         Do no process it
 
     nLink > 0 && num_componentsR > 0 => This is a Disconnected structure component;
-    (should not happen)                 It it is a result of (nLink-1)th Reconeected
+    (should not happen)                 It it is a result of (nLink-1)th Reconnected
                                         component disconnection (NOT IMPLEMENTED YET)
 
     nLink = 0                        => Process this component. It is either a reconnected

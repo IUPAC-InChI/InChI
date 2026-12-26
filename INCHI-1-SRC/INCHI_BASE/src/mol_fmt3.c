@@ -440,7 +440,7 @@ int MolfileV3000ReadCTABBeginAndCountsLine(MOL_FMT_CTAB *ctab,
     }
     remove_one_lf(line);
 
-    /* Reset all previosly read data from quasi-counts line            */
+    /* Reset all previously read data from quasi-counts line           */
     /* (which contains only single meaningful value, 'V3000' marker    */
     ctab->n_atoms = -1;
     ctab->n_bonds = -1;
@@ -1744,7 +1744,7 @@ err_fin:
 }
 
 /****************************************************************************
- Convert atom index to the final consequitive atom number (starting from 1)
+ Convert atom index to the final consecutive atom number (starting from 1)
  Returns -1 for star atom or not found index
 ****************************************************************************/
 int get_actual_atom_number(int index, int n, int *orig, int *fin)

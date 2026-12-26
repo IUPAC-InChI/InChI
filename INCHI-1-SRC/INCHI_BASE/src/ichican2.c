@@ -1605,7 +1605,7 @@ Node CellGetMinNode( Partition *p, Cell *W, Node v, CANON_DATA *pCD )
     AT_NUMB i;
     AT_NUMB uCurAtNumb, uMinAtNumb = INCHI_CANON_INFINITY;
 
-    /* in case of emty cell:  (W->first=INCHI_CANON_INFINITY) > (W->next=0); returns INCHI_CANON_INFINITY */
+    /* in case of empty cell:  (W->first=INCHI_CANON_INFINITY) > (W->next=0); returns INCHI_CANON_INFINITY */
     if (W->first > W->next)
     {
         return INCHI_CANON_INFINITY;
@@ -2049,7 +2049,7 @@ void CtPartFill( Graph *G,
 
         INCHI_HEAPCHK
 
-            Ct->lenCt = startCtbl; /* not aways increases */
+            Ct->lenCt = startCtbl; /* not always increases */
         Ct->nextCtblPos[k] = startCtbl;
         Ct->nextAtRank[k] = r;
         Ct->lenPos = k + 1;
@@ -2164,7 +2164,7 @@ int CtPartCompare( ConTable *Ct1,
         if the final diff < 0 then kLeastForLayer[nLayer].k = -(k+1) else
         if the final diff > 0 then kLeastForLayer[nLayer].k = +(k+1)
 
-        k+1 instead of k takes into account k--; statememt above)
+        k+1 instead of k takes into account k--; statement above)
 
         meaning:
         ========
@@ -2214,7 +2214,7 @@ int CtPartCompare( ConTable *Ct1,
         a)    0 < abs(kLeastForLayerFix[L_fix].k) <= k-1 (* in this case I_fix >= 0 *)  &&
               ((L_fix < L_rho) || (L_fix == L_rho && I_fix < I_rho))
               =>
-              qzb_rho_fix = kLeastForLayerFix[L_fix].k if prevoiusly qzb_rho_fix == 0
+              qzb_rho_fix = kLeastForLayerFix[L_fix].k if previously qzb_rho_fix == 0
 
         b)    otherwise do not change qzb_rho_fix, except the following:
 
@@ -5564,7 +5564,7 @@ int GetBaseCanonRanking( INCHI_CLOCK *ic,
 
     pCD[iOther].nAuxRank = NULL;
 
-    /* check whether we need NoTautH cononicalization */
+    /* check whether we need NoTautH canonicalization */
     memset( nTempRank, 0, num_max * sizeof( nTempRank[0] ) ); /* djb-rwth: memset_s C11/Annex K variant? */
     for (i = 0; i < num_atoms; i++)
     {
@@ -5740,7 +5740,7 @@ int GetBaseCanonRanking( INCHI_CLOCK *ic,
 
         if (num_iso_NoTautH)
         {
-            /* check whether we need NoTautH cononicalization */
+            /* check whether we need NoTautH canonicalization */
             memset( nTempRank, 0, num_max * sizeof( nTempRank[0] ) ); /* djb-rwth: memset_s C11/Annex K variant? */
             for (i = 0; i < num_atoms; i++)
             {
@@ -6019,7 +6019,7 @@ int GetBaseCanonRanking( INCHI_CLOCK *ic,
                     iso_sort_key = make_iso_sort_key( at_base[i].iso_atw_diff, at_base[i].num_iso_H[0], at_base[i].num_iso_H[1], at_base[i].num_iso_H[2] );
                     if (iso_exchg_atnos)
                     {
-                        iso_exchg_atnos[i] = 1; /* atom cannot have exchangable isotopic H atom(s) */
+                        iso_exchg_atnos[i] = 1; /* atom cannot have exchangeable isotopic H atom(s) */
                     }
                 }
                 if (iso_sort_key)
@@ -6520,7 +6520,7 @@ int GetBaseCanonRanking( INCHI_CLOCK *ic,
 #endif
 
             {
-                /* check whether we need NoTautH cononicalization */
+                /* check whether we need NoTautH canonicalization */
                 memset( nTempRank, 0, num_max * sizeof( nTempRank[0] ) ); /* djb-rwth: memset_s C11/Annex K variant? */
                 for (i = 0; i < num_atoms; i++)
                 {

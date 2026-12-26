@@ -753,7 +753,7 @@ int read_bonds_block( MOL_CTAB* ctab, FILE *inp, int err, char *pStrErr )
 /****************************************************************************/
 int read_stext_block( MOL_CTAB* ctab, FILE *inp, int err, char *pStrErr )
 {
-    /* just pass by all stext enties without attemp to interpret */
+    /* just pass by all stext enties without attempt to interpret */
     char *p;
     char line[MOLFILEINPLINELEN];
     const int line_len = sizeof( line );
@@ -1120,7 +1120,7 @@ int read_properties_block( MOL_CTAB* ctab,
                         if (iso_mass[j] > 0)
                             /* According to MDL specification, p.12, only a positive
                             integer is allowed. And yes, there appeared some MOL/SD
-                            files contaning here a negative value. This manifested
+                            files containing here a negative value. This manifested
                             in mismatch in InChI_MAIN vs. cInChI-1/stdinchi-1 results.
                             */
                             ctab->MolAtom[atoms[j] - 1].cMassDifference = iso_mass[j]; /* mass, not difference */
@@ -1175,7 +1175,7 @@ MOL_DATA* delete_mol_data( MOL_DATA* mol_data )
 
 
 /****************************************************************************
-  Comletely ingnore STEXT block, queries, and 3D features
+  Completely ignore STEXT block, queries, and 3D features
 ****************************************************************************/
 MOL_DATA* read_mol_file( FILE* inp,
                          MOL_HEADER_BLOCK *OnlyHeaderBlock,

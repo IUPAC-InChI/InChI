@@ -794,7 +794,7 @@ int main( int argc, char *argv[] )
                 start = pResults->szInChI;
 
                 /*^^^ 2. SDfile header and data: write zero to the 1st byte of
-                         the last line "$$$$\n" to remove this line with purpose to relpace it */
+                         the last line "$$$$\n" to remove this line with purpose to replace it */
                 if (ip->pSdfLabel && ip->pSdfLabel[0] && ip->pSdfValue && ip->pSdfValue[0] &&
                     ( len = strlen( start ) ) && len > 5 && '$' == start[len - 5] && '\n' == start[len - 6])
                 {

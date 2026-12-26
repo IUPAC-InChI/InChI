@@ -559,7 +559,7 @@ typedef struct inchi_InputEx
 typedef struct tagINCHI_InputINCHI
 {
     /* the caller is responsible for the data allocation and deallocation       */
-    char* szInChI;      /* InChI ASCIIZ string to be converted to a strucure    */
+    char* szInChI;      /* InChI ASCIIZ string to be converted to a structure   */
     char* szOptions;    /* InChI options: space-delimited; each is preceded by  */
     /* '/' or '-' depending on OS and compiler */
 } inchi_InputINCHI;
@@ -765,7 +765,7 @@ Format:
 
 
      inchi_Input is created by the user; strings in inchi_Output are allocated and deallocated by InChI
-     inchi_Output does not need to be initilized out to zeroes; see FreeNCHI()/FreeSTDINCHI() on how to deallocate it
+     inchi_Output does not need to be initialized out to zeroes; see FreeNCHI()/FreeSTDINCHI() on how to deallocate it
 
 
      Valid options for GetINCHI:
@@ -863,7 +863,7 @@ Format:
         Omitting /FixedH and/or /RecMet would remove Fixed-H or Reconnected layers
         To keep all InChI layers use options string "/FixedH /RecMet"; option /InChI2InChI is not needed
         inchi_InputINCHI is created by the user; strings in inchi_Output are allocated and deallocated by InChI
-        inchi_Output does not need to be initilized out to zeroes; see FreeINCHI() on how to deallocate it
+        inchi_Output does not need to be initialized out to zeroes; see FreeINCHI() on how to deallocate it
 
         Note: there is no explicit tool to conversion from/to standard InChI
 

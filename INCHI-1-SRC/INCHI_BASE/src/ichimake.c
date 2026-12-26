@@ -548,7 +548,7 @@ typedef enum tagSp3StereoTypeTmp
     SP3_ONLY = 1,  /* no /s or /m segment: inversion leaves the structure unchanged */
     SP3_ABS = 2,  /* abs stereo: both /m and /s are present */
     SP3_REL = 4,  /* rel stereo: /s is present, /m is not */
-    SP3_RAC = 8,  /* racemic stereo: /s is presen, /m is nott */
+    SP3_RAC = 8,  /* racemic stereo: /s is presen, /m is not */
     SP3_TYPE = (SP3_ABS | SP3_REL | SP3_RAC),          /* bitmap for checking the presence of /m */
     SP3_ANY = (SP3_ABS | SP3_REL | SP3_RAC | SP3_ONLY)  /* bitmap for checking the presence of /t */
 } SP3_TYPE_TMP;
@@ -722,7 +722,7 @@ int CompINChILayers(const INCHI_SORT* p1,
     {
         sDifSegs[DIFL_F][DIFS_h_H_ATOMS] |= DIFV_BOTH_EMPTY;
     }
-    /* MI: exchangable isotopic H: see OutputINChI1(), num_iso_H[] */
+    /* MI: exchangeable isotopic H: see OutputINChI1(), num_iso_H[] */
 
     /*=====================*/
     /*====     /q    ======*/
@@ -1462,7 +1462,7 @@ int INChI_SegmentAction(char cDifSegs)
         return INCHI_SEGM_FILL;
     }
 
-    return INCHI_SEGM_OMIT; /* the control flow shoul never reach this point */
+    return INCHI_SEGM_OMIT; /* the control flow should never reach this point */
 }
 
 
@@ -2241,7 +2241,7 @@ AT_NUMB* GetDfsOrder4CT(CANON_GLOBALS* pCG,
             }
         }
         cNeighNumb[i] = 0; /* all neighbors of the ith atom have been
-                              traversed; resore the neighbor counter */
+                              traversed; restore the neighbor counter */
                               /* back up */
         if (!bCtPredecessors && nTopStackAtom /* that is, i != start */)
         {
@@ -3879,7 +3879,7 @@ int  Create_INChI(CANON_GLOBALS* pCG,
     /*
       ??? not true ??? duplicate inp_at and keep inp_at[] unchanged after terminal hydrogens removal
       set stereo parities in taut_at[], non_taut_at[]
-      obtain max. lenghts of the name stereo parts
+      obtain max. lengths of the name stereo parts
       Ignore absence/presence of isotopic stereo for now
       mark isotopic atoms
     */
@@ -4566,7 +4566,7 @@ int GetAtomOrdNbrInCanonOrd(struct tagCANON_GLOBALS* pCG,
     pCG->m_pn_RankForSort = nOrigAtNos;
     inchi_qsort(pCG, nOrigAtNosOrd, num_at, sizeof(nOrigAtNosOrd[0]), CompRank);
 
-    /*  check whether the 2 sets of origiginal atom numbers have identical elements */
+    /*  check whether the 2 sets of original atom numbers have identical elements */
     for (i = 0; i < num_at; i++)
     {
         if (nOrigAtNosInCanonOrd[nCanonNbr[i]] != nOrigAtNos[nOrigAtNosOrd[i]])
@@ -4647,7 +4647,7 @@ int FillOutCanonInfAtom(struct tagCANON_GLOBALS* pCG,
         return ret;
     }
 
-    /* prepare removeable protons and H info */
+    /* prepare removable protons and H info */
     inf_norm_at_data->nNumRemovedProtons = pINChI_Aux->nNumRemovedProtons;
 
     MakeRemovedProtonsString(pINChI_Aux->nNumRemovedProtons, pINChI_Aux->nNumRemovedIsotopicH, NULL, bIsotopic,

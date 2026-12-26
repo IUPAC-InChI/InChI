@@ -71,7 +71,7 @@
  vCap and vFlow      Note: since metal charge group (vert. 2-4) MUST be registered before
  marked with empty         the "metal flower" (5-8) all charge group vertex numbers are
  comments for vertices     less than metal flower vertices: (2,3,4) < (5,6,7,8)
- 1 and 5(M) should         This MAY be neded for c-group enumeration. The order is:
+ 1 and 5(M) should         This MAY be needed for c-group enumeration. The order is:
  be set separately         t-groups, c-groups, M-flower. All types BNS_VT_M_GROUP allows to avoid duplications.
 
               3(+)
@@ -2547,7 +2547,7 @@ int AddTGroups2TCGBnStruct( BN_STRUCT *pBNS,
 
 #ifdef NEVER
             /* later include case when the charge change allows the endpoint to become tautomeric */
-            /* mark endoint having moveable H atom with flow=1 */
+            /* mark endpoint having moveable H atom with flow=1 */
 
             /* -- old "no charges" version -- */
             /* if (at[endpoint].chem_bonds_valence == at[endpoint].valence) */
@@ -4335,7 +4335,7 @@ int EvaluateChargeChanges( BN_STRUCT *pBNS, VAL_AT *pVA, int *pnDeltaH, int *pnD
             ineigh1 = ALTP_THIS_ATOM_NEIGHBOR( pBNS->alt_path, i );  /* v1->v2 neighbor */
             /*ineigh2 = ALTP_NEXT_ATOM_NEIGHBOR(pBNS->alt_path, i);*/  /* v2->v1 neighbor */
             edge = pBNS->edge + ( ie = pBNS->vert[v1].iedge[ineigh1] );
-            /* follow the BN Structure, not the inp_ATOM, to take care of swithching to
+            /* follow the BN Structure, not the inp_ATOM, to take care of switching to
                t-groups, c-groups or other fictitious edges/vertices
             */
 
@@ -5748,7 +5748,7 @@ int MakeInChIOutOfStrFromINChI2( INCHI_CLOCK *ic,
         orig_inp_data->num_inp_atoms = ret;
         /* connections changed => reconcile parities even if they were reconciled before */
         /* remove t-group markings and increment zero-order bonds,
-           otherwise MakeInChIOutOfStrFromINChI2() woild fail */
+           otherwise MakeInChIOutOfStrFromINChI2() would fail */
         /*
         IncrZeroBondsAndClearEndpts(pStruct->at2, pStruct->num_atoms, iComponent+1);
         */

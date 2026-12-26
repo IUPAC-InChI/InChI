@@ -17,7 +17,7 @@
 
 #if ( defined(TARGET_API_LIB) || defined(TARGET_EXE_USING_API) )
 
-#define AB_MAX_WELL_DEFINED_PARITY inchi_max(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* 1, 2 => well defined parities, uncluding 'unknown' */
+#define AB_MAX_WELL_DEFINED_PARITY inchi_max(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* 1, 2 => well defined parities, including 'unknown' */
 #define AB_MIN_WELL_DEFINED_PARITY inchi_min(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) /* min(INCHI_PARITY_ODD, INCHI_PARITY_EVEN) */
 #define ATOM_PARITY_WELL_DEF(X)     (AB_MIN_WELL_DEFINED_PARITY <= (X) && (X) <= AB_MAX_WELL_DEFINED_PARITY)
 
@@ -1380,7 +1380,7 @@ int INChITo_Atom( INCHI_IOSTREAM *inp_molfile, MOL_COORD **szCoord,
                                                 }
                                                 else
                                                 {
-                                                    MOLFILE_ERR_SET( *err, 0, "Cannot find non-metal stereobond neighor (0D)" );
+                                                    MOLFILE_ERR_SET( *err, 0, "Cannot find non-metal stereobond neighbor (0D)" );
                                                 }
                                             }
                                         }
@@ -2628,7 +2628,7 @@ int INChITo_Atom( INCHI_IOSTREAM *inp_molfile, MOL_COORD **szCoord,
                                                             }
                                                             else
                                                             {
-                                                                MOLFILE_ERR_SET( *err, 0, "Cannot find non-metal stereobond neighor (0D)" );
+                                                                MOLFILE_ERR_SET( *err, 0, "Cannot find non-metal stereobond neighbor (0D)" );
                                                             }
                                                         }
                                                     }

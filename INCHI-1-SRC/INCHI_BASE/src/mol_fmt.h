@@ -647,7 +647,7 @@ MOL_FMT_DATA* MolfileReadDataLines(INCHI_IOSTREAM* inp_file,
  * @param hdr Output header data structure
  * @param inp_file Input file
  * @param pStrErr Error string
- * @return * int Error code, retuns 0 - no error, 1 - error: can't read header block name, 3 - error: can't read header block 2 line, 7 - error: cant' read header block comment line
+ * @return * int Error code, returns 0 - no error, 1 - error: can't read header block name, 3 - error: can't read header block 2 line, 7 - error: can't read header block comment line
  */
 int MolfileReadHeaderLines(MOL_FMT_HEADER_BLOCK* hdr, INCHI_IOSTREAM* inp_file, char* pStrErr);
 

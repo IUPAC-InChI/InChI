@@ -6,7 +6,7 @@
 #ifndef _STRUTIL_H_
 #define _STRUTIL_H_
 
-/* Mol structure utlities */
+/* Mol structure utilities */
 
 #include "inpdef.h"
 #include "ichi.h"
@@ -679,7 +679,7 @@ extern "C"
      * @param pINChISortTautAndNonTaut2
      * @param iINChI InChI basic or InChI reconnect information (?)
      * @param orig_inp_data Pointer to original atom data structure
-     * @param pOrigStruct Pointer to original stucture
+     * @param pOrigStruct Pointer to original structure
      * @param ip Pointer to input parameters
      * @param bDisconnectedCoord Flag for disconnected coordinates
      * @param bOutputType Flag for output type
@@ -741,7 +741,7 @@ extern "C"
      * @param orig_inp_data Pointer to original atom data
      * @param prep_inp_data Pointer to prepared original atom data (?)
      * @param composite_norm_data Pointer to composite data (?)
-     * @param bCompareComponents Type of comparisson: 1 default, 2 non-isotopic, 4 -non-tautomeric
+     * @param bCompareComponents Type of comparison: 1 default, 2 non-isotopic, 4 -non-tautomeric
      * @return * int 0 if error, 1 if otherwise
      */
     int SaveEquComponentsInfoAndSortOrder(int iINChI,
@@ -784,7 +784,7 @@ extern "C"
      * @param nErrorType Error type
      * @param num_inp Number of input structure (?)
      * @param ip Pointer to input parameters
-     * @return int Retunrs error type
+     * @return int Returns error type
      */
     int ProcessStructError(INCHI_IOSTREAM *out_file,
                            INCHI_IOSTREAM *log_file,

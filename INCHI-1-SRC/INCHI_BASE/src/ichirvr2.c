@@ -1629,7 +1629,7 @@ int set_cumulene_0D_parity( inp_ATOM *at,
     if (( p1 = is_in_the_list( at[i1].neighbor, nCumulene[1], at[i1].valence ) ) &&
         ( p2 = is_in_the_list( at[i2].neighbor, nCumulene[len - 1], at[i2].valence ) ))
     {
-        sb_ord_m1 = (int) ( p1 - at[i1].neighbor ); /* indes of stereobond in the atom's adjacency list */
+        sb_ord_m1 = (int) ( p1 - at[i1].neighbor ); /* index of stereobond in the atom's adjacency list */
         sb_ord_m2 = (int) ( p2 - at[i2].neighbor );
     }
     else
@@ -1926,7 +1926,7 @@ int MoveRadToAtomsAddCharges( BN_STRUCT *pBNS,
     /****************************************************/
     if (num_moved)
     {
-        /* find reqired charge */
+        /* find required charge */
         extra_charge = 0;
         for (i = pBNS->num_atoms, pv = pBNS->vert + i; i < local_num_vertices; i++, pv++)
         {
@@ -6577,7 +6577,7 @@ int RemoveRadFromMobileHEndpoint( BN_STRUCT *pBNS,
                     }
                     if (!etg1->flow)
                     {
-                        continue; /* avoid enpoints that do not have an attachment */
+                        continue; /* avoid endpoints that do not have an attachment */
                     }
                     if (!( pEndp1->type & BNS_VERT_TYPE_ENDPOINT ))
                     {
@@ -6691,7 +6691,7 @@ int RemoveRadFromMobileHEndpoint( BN_STRUCT *pBNS,
                     }
                     if (!etg1->flow)
                     {
-                        continue; /* avoid enpoints that do not have an attachment */
+                        continue; /* avoid endpoints that do not have an attachment */
                     }
                     if (!( pEndp1->type & BNS_VERT_TYPE_ENDPOINT ))
                     {
@@ -7015,7 +7015,7 @@ int RemoveRadFromMobileHEndpointFixH( BN_STRUCT *pBNS,
                     }
                     if (!at2[endpoint1].num_H && at2[endpoint1].charge != -1)
                     {
-                        continue; /* avoid enpoints that do not have an attachment */
+                        continue; /* avoid endpoints that do not have an attachment */
                     }
                     if (!pStruct->endpoint[endpoint1])
                     {
@@ -7177,7 +7177,7 @@ int RemoveRadFromMobileHEndpointFixH( BN_STRUCT *pBNS,
                     }
                     if (!at2[endpoint1].num_H && at2[endpoint1].charge != -1)
                     {
-                        continue; /* avoid enpoints that do not have an attachment */
+                        continue; /* avoid endpoints that do not have an attachment */
                     }
                     if (!pStruct->endpoint[endpoint1])
                     {
@@ -7739,7 +7739,7 @@ int MoveChargeToMakeCenerpoints( BN_STRUCT *pBNS,
 
                     if (ret == 1 && ( (vPathEnd == v1p && vPathStart == v2p) ||
                         (vPathEnd == v2p && vPathStart == v1p) ) &&
-                                      nDeltaCharge == -1 /* charge moving to this atom disappers*/) /* djb-rwth: addressing LLVM warning */
+                                      nDeltaCharge == -1 /* charge moving to this atom disappears*/) /* djb-rwth: addressing LLVM warning */
                     {
                         ret = RunBnsRestoreOnce( pBNS, pBD, pVA, pTCGroups );
                         ( *pnNumRunBNS )++;
@@ -7790,7 +7790,7 @@ int MoveChargeToMakeCenerpoints( BN_STRUCT *pBNS,
                         }
                         if (ret == 1 && ( (vPathEnd == v1m && vPathStart == v2m) ||
                                           (vPathEnd == v2m && vPathStart == v1m) ) &&
-                                          nDeltaCharge == -1  /* charge moving to this atom disappers*/) /* djb-rwth: addressing LLVM warning */
+                                          nDeltaCharge == -1  /* charge moving to this atom disappears*/) /* djb-rwth: addressing LLVM warning */
                         {
                             ret = RunBnsRestoreOnce( pBNS, pBD, pVA, pTCGroups );
                             ( *pnNumRunBNS )++;

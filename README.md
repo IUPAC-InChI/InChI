@@ -220,7 +220,7 @@ cmake -B cmake_build -S INCHI-1-SRC/INCHI_API/demos/inchi_main/src
 cmake --build cmake_build
 ```
 
-- Building `InChI CLI` (`inchi-1`) sub-project using `Microsoft Visual Studio` generator for _64-bit_ platorms, targeting `ALL_BUILD` project with `Release` build configuration:
+- Building `InChI CLI` (`inchi-1`) sub-project using `Microsoft Visual Studio` generator for _64-bit_ platforms, targeting `ALL_BUILD` project with `Release` build configuration:
 
 ```shell
 # current folder is INCHI-1-SRC root
@@ -289,7 +289,7 @@ More reliably, `LD_LIBRARY_PATH` can be set in several ways:
   - Run `ldlp_fix.sh` script (located in `/INCHI_API/bin/linux`) with either of the following CLI commands:
 	- `./ldlp_fix.sh`
 	- `source ldlp_fix.sh`.
-  - Please note tha the path to `libinchi.so` can be edited in `ldlp_fix.sh`.
+  - Please note that the path to `libinchi.so` can be edited in `ldlp_fix.sh`.
 	Alternatively, run `export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/path/to/libinchi.so`.
 
 - __Permanently__

@@ -751,7 +751,7 @@ int NumberOfTies( AT_RANK **pRankStack1,
  ****************************************************************************/
 
  /****************************************************************************
- * Parity for a half of a stereo bond. If both halfs have the same parity
+ * Parity for a half of a stereo bond. If both halves have the same parity
  * then the bond is "trans" (E,-,1), otherwise it is "cis" (Z,+,2).
  * The advantage of this approach is: The bond parity does not depend on the
  * rank of the atom located on the opposite end of the stereogenic bond.
@@ -1272,7 +1272,7 @@ int parity_of_mapped_atom2( CANON_GLOBALS *pCG,
     {
         if (nNeighRankTo[j = nNeighNumberTo[i]] != nNeighRankFrom[k = nNeighNumberFrom[i]])
         {
-            return 0; /*  program error: mapping ranks not equal, from_at neigborhood cannot be mapped on to_at neighbood. */ /*   <BRKPT> */
+            return 0; /*  program error: mapping ranks not equal, from_at neighborhood cannot be mapped on to_at neighborhood. */ /*   <BRKPT> */
         }
         nNeighRankToCanon[j] = nNeighRankFromCanon[k]; /*  potential problem: other atom(s) may have same mapping rank and */
                                                        /*  different canon. rank(s). */
@@ -2047,7 +2047,7 @@ int CheckNextSymmNeighborsAndBonds( sp_ATOM *at,
             if (nVisited1[n1] != n2 + 1 || nVisited2[n2] != n1 + 1)
             {
                 return -1; /*  0; */ /*  possibly error???: we have come to an alreardy traversed pair and */
-                           /*  found that the pair previously has not been traversed synchroneously. */
+                           /*  found that the pair previously has not been traversed synchronously. */
             }              /*  -- Happens in C60. */
             break;
         case 1:
@@ -2352,7 +2352,7 @@ int CreateCheckSymmPaths( sp_ATOM *at,
       o Traverse DFS from X1 and Y2
         In this case the canonical numbers will be rotated by
                      90 degrees and reflected in a horizontal plane.
-        3 attempts corrresponding to transpositions 0132, 0213, 0321
+        3 attempts corresponding to transpositions 0132, 0213, 0321
                                  are sufficient (XY=01,02,03)
       o Criterion of the presence of the S4 symmetry axis is:
         --> all stereogenic atoms and allenes parities are inverted
@@ -2498,8 +2498,8 @@ int CalculatedPathsParitiesAreIdentical( CANON_GLOBALS *pCG,
      * If the transposition of next1 and next2 changes only the parity of the starting stereo atom or stereo bond
      * then the stereo bond or stereo atom is not stereogenic
      *
-     * The exception: the stereogenic elememt in question is equivalent
-     *    to two or more traversed other stereogenic elememts
+     * The exception: the stereogenic element in question is equivalent
+     *    to two or more traversed other stereogenic elements
      *    (see nNumEqStereogenic below, case similar to trimethylcyclopropane:
      *     3 or more constitutionally equivalent stereogenic elements)
      */
@@ -2681,7 +2681,7 @@ int CalculatedPathsParitiesAreIdentical( CANON_GLOBALS *pCG,
                 case 1:
                     return -1; /*  possibly program error */ /*   <BRKPT> */
                 /* case 0: */
-                /*     break;  */  /*  the stereo centers are not the sarting stereo center */
+                /*     break;  */  /*  the stereo centers are not the starting stereo center */
             }
             if (cur == i01)
             {
@@ -2877,7 +2877,7 @@ int CalculatedPathsParitiesAreIdentical( CANON_GLOBALS *pCG,
                 case 1:
                     return -1; /*  possibly program error  */ /*   <BRKPT> */
                 /* case 0: */
-                /*     break; */   /*  the stereo centers are not the sarting stereo center */
+                /*     break; */   /*  the stereo centers are not the starting stereo center */
             }
             if (( i01 == cur && i02 == prev_sb_neigh ) || ( i02 == cur && i01 == prev_sb_neigh ))
             {

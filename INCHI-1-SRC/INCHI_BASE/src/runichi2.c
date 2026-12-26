@@ -1942,8 +1942,8 @@ int  OAD_Polymer_PrepareFoldCRUEdits( ORIG_ATOM_DATA *orig_at_data,
     char pStrErr[STR_ERR_LEN];
     int *orig = NULL;
     int nat = orig_at_data->num_inp_atoms;
-    int neclasses = 0;		/* No of constitutional equivalence classses for the atoms		*/
-    int nxclasses = 0;      /* No of extended (stereo-aware) atom classses == 3*neclasses   */
+    int neclasses = 0;      /* No of constitutional equivalence classes for the atoms      */
+    int nxclasses = 0;      /* No of extended (stereo-aware) atom classes == 3*neclasses   */
 
     int *all_bkb_orig = NULL, n_all_bkb_orig = 0;
     OAD_Polymer *p = orig_at_data->polymer;
@@ -2552,7 +2552,7 @@ exit_function:
 
 /***************************************************************************
  Return number of colors ncol<=maxcol in the sequence of n colored entries
- and counts of individiual colors
+ and counts of individual colors
 ***************************************************************************/
 int count_colors_in_sequence( int *color, int n, int maxcol, int *counts)
 {
@@ -2809,7 +2809,7 @@ int  OAD_Polymer_PrepareFrameShiftEdits( ORIG_ATOM_DATA *orig_at_data,
         if (orig_at_data->num_dimensions)
         {
             /* Check if we must flip stereocenter configuration */
-            /* (ignore errrors signaled by returning -1)		*/
+            /* (ignore errors signaled by returning -1)		*/
             int n_flip = 0;
             if (0 < ModSCenter_IsChanged(&scinfo[0], orig_at_data->at))
             {

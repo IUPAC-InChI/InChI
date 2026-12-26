@@ -2624,7 +2624,7 @@ int CreateInputStructPicture( HDC            hDC,
             yStructOffs += nFontHeight / 2;
         }
 
-        width = xStructSize - xoffs1 - xoffs2; /* drawing structre area sizes */
+        width = xStructSize - xoffs1 - xoffs2; /* drawing structure area sizes */
         height = yStructSize - yoffs0 - yoffs1 - yoffs2;
         ResizeAtomForDrawing( inf_at, at0, at1, num_at, idp, width, height, nFontWidth, &xoffs1, &xoffs2, &w, &h, &xs, &ys );
 
@@ -2762,7 +2762,7 @@ int CreateInputStructPicture( HDC            hDC,
             GetCurrentPositionEx( hMemoryDC, &pt );
             /* move to the starting point */
             MoveToEx( hMemoryDC, x, y, NULL );
-            /* set text aligh that do not require coordinates in TextOut() */
+            /* set text align that do not require coordinates in TextOut() */
             uPrevTextAlign = SetTextAlign( hMemoryDC, TA_UPDATECP );
             /* set highlighted background color */
             clrBk = SetBkColor( hMemoryDC, CLR_LTPURPLE );
@@ -2804,7 +2804,7 @@ int CreateInputStructPicture( HDC            hDC,
             GetCurrentPositionEx( hMemoryDC, &pt );
             /* move to the starting point */
             MoveToEx( hMemoryDC, x, y, NULL );
-            /* set text aligh that do not require coordinates in TextOut() */
+            /* set text align that do not require coordinates in TextOut() */
             uPrevTextAlign = SetTextAlign( hMemoryDC, TA_UPDATECP );
             /* output the text */
             TextOut( hMemoryDC, 0, 0, p1, (int) strlen( p1 ) );

@@ -656,7 +656,7 @@ int UnMarkOtherIndicators( inp_ATOM *at, int num_atoms )
 
 /****************************************************************************
 Clear the (disconnected) component numbers in atoms of inp_ATOM structure
-(which typicall came from INP_ATOM_DATA)
+(which typically came from INP_ATOM_DATA)
 ****************************************************************************/
 int UnMarkOneComponent( inp_ATOM *at, int num_atoms )
 {
@@ -717,7 +717,7 @@ int add_inp_ATOM( inp_ATOM *at,
 {
     int i, j;
     inp_ATOM *a;
-    /* chack correctness */
+    /* check correctness */
     if (len_cur < 0)
         return len_cur;
     if (len_add < 0)
@@ -1531,7 +1531,7 @@ int is_PentaFluoroPhenyl( inp_ATOM *at,
                 else
                     if (at[neigh].el_number == EL_NUMBER_F && at[neigh].chem_bonds_valence == 1 && !at[neigh].charge && !at[neigh].radical && !at[neigh].num_H)
                     {
-                        nF++; /* terminal flourine */
+                        nF++; /* terminal fluorine */
                     }
                     else
                         if (iNewNext == -1)
@@ -2821,7 +2821,7 @@ check_next_derivative:
                     {
                         da1->ord[0] = !m;         /* ord of at[k]'s, that is, -O-'s neighbor X in C(=O)-X */
                         da1->typ[0] = DERIV_RO_COX;   /* type */
-                        da1->num[0] = n0; /* num atoms in derivatizing attachement */
+                        da1->num[0] = n0; /* num atoms in derivatizing attachment */
                         return DERIV_RO_COX;   /* R--O--C(=O)--X; -X = -CH3, -C[n]F[2n+1] 0 < n < 4, -Phenyl, -C6F5 */
                     }
                     break;
@@ -3183,13 +3183,13 @@ int mark_atoms_deriv( inp_ATOM *at,
     DERIV_AT da1;
     int      ret2;   /* moved from below 2024-09-01 DT */
     DERIV_AT da2;    /* moved from below 2024-09-01 DT */
-    da1.other_atom = 0; /* djb-rwth: initialisation needed for if conditons */
+    da1.other_atom = 0; /* djb-rwth: initialisation needed for if conditions */
 #if( defined(DERIV_RING_DMOX_DEOX_N) && defined(DERIV_RING_DMOX_DEOX_O) )
     /* djb-rwth: initialisation needed to avoid garbage values in add_to_da function call; fixing coverity ID #499492 */
     memset(da2.typ, 0, DERIV_AT_LEN * sizeof(da2.typ[0]));
     memset(da2.ord, '\0', DERIV_AT_LEN * sizeof(da2.ord[0]));
     memset(da2.num, '\0', DERIV_AT_LEN * sizeof(da2.num[0]));
-    da2.other_atom = 0; /* djb-rwth: initialisation needed for if conditons */
+    da2.other_atom = 0; /* djb-rwth: initialisation needed for if conditions */
 #endif
     if (!( at[start].cFlags & cFlags ))
     {
@@ -5771,7 +5771,7 @@ int OAD_Edit_Underivatize( struct tagINCHI_CLOCK *ic,
 
 #ifndef UNDERIV_ADD_EXPLICIT_H
     num_atoms = remove_terminal_HDT( orig_inp_data->num_inp_atoms, at, 1, NULL );
-    /*^^^^^ always accomodate accomodate FIX_TERM_H_CHRG_BUG - IPl, July 2008*/
+    /*^^^^^ always accommodate accommodate FIX_TERM_H_CHRG_BUG - IPl, July 2008*/
     num_removed_H = orig_inp_data->num_inp_atoms - num_atoms;
     orig_inp_data->num_inp_atoms = num_atoms;
 #endif
@@ -7054,7 +7054,7 @@ int detect_r2c_Zatom( inp_ATOM *at, R2C_AT *da, int iZ )
                 continue;
             }
         }
-        return 0; /* unexpectd neighbor */
+        return 0; /* unexpected neighbor */
     }
 
     if (num_found == 3)
@@ -7150,7 +7150,7 @@ int Ring2Chain( struct tagINCHI_CLOCK *ic,
     /*set_R2C_el_numbers( );*/
 
     num_atoms = remove_terminal_HDT( orig_inp_data->num_inp_atoms, at, 1, NULL );
-    /*^^^^^ always accomodate accomodate FIX_TERM_H_CHRG_BUG - IPl, July 2008*/
+    /*^^^^^ always accommodate accommodate FIX_TERM_H_CHRG_BUG - IPl, July 2008*/
     orig_inp_data->num_inp_atoms = num_atoms;
 
     /* initialize */

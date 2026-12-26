@@ -1055,7 +1055,7 @@ int RegisterEndPoints( CANON_GLOBALS *pCG,
         /* all endpoints already belong to one t-group;
         the last comparison is not needed for now
         because EndPoint[i].nEquNumber cannot make
-        endpont partitioning finer
+        endpoint partitioning finer
         */
         return 0;
     }
@@ -1878,7 +1878,7 @@ int FindAccessibleEndPoints( CANON_GLOBALS *pCG,
                             EndPoint[nTGEndPointNo[i]].nEquNumber = nTGroupEqu[j];
                         }
                         else
-                        { /* establis a new t-group */
+                        { /* establish a new t-group */
                             nTGroupEqu[i] =
                                 nTGroupEqu[j] = nMaxEquNumber; /* assign a fict. ID to establish equivalence */
                             EndPoint[nTGEndPointNo[i]].nEquNumber =
@@ -2589,7 +2589,7 @@ int GetSaltChargeType( inp_ATOM *at,
          (at[iC].radical && at[iC].radical != RADICAL_SINGLET) ||
          at[iC].valence == at[iC].chem_bonds_valence) /* djb-rwth: addressing LLVM warning */
     {
-        return -1; /* oxigen is connected to a wrong atom */
+        return -1; /* oxygen is connected to a wrong atom */
     }
 #else
     if (at[iC].el_number != EL_NUMBER_C ||
@@ -2599,7 +2599,7 @@ int GetSaltChargeType( inp_ATOM *at,
          at[iC].radical && at[iC].radical != RADICAL_SINGLET ||
          at[iC].valence == at[iC].chem_bonds_valence)
     {
-        return -1; /* oxigen is connected to a wrong atom */
+        return -1; /* oxygen is connected to a wrong atom */
     }
 #endif
     if (( tg = at[at_no].endpoint ) && t_group_info && t_group_info->t_group)
@@ -2976,7 +2976,7 @@ int MarkSaltChargeGroups2( CANON_GLOBALS *pCG,
         }
 
         /*************************************************************************/
-        /* Find all candidates including those with differen s_type (other type) */
+        /* Find all candidates including those with different s_type (other type) */
         /*************************************************************************/
         for (i = 0, nNumCandidates = nNumOtherCandidates = 0; i < num_atoms; i++) /* djb-rwth: removing redundant code */
         {

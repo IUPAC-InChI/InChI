@@ -60,8 +60,8 @@ EXPIMP_TEMPLATE INCHI_API int INCHI_DECL Get_inchi_Input_FromAuxInfo( char *szIn
     INCHI_MODE bChiral = 0;
     /* the input string may contain the following line: "Structure NNN. HHH=VVV" */
     long         lNumber;                   /* structure number NNN from the input */
-    char         szHeader[MAX_SDF_HEADER];  /* stucture label header HHH from the input */
-    char         szLabel[MAX_SDF_VALUE];    /* stucture label VVV from the input */
+    char         szHeader[MAX_SDF_HEADER];  /* structure label header HHH from the input */
+    char         szLabel[MAX_SDF_VALUE];    /* structure label VVV from the input */
 
     /* vABParityUnknown holds actual value of an internal constant signifying       */
     /* unknown parity: either the same as for undefined parity (default==standard)  */
