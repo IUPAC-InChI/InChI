@@ -1199,7 +1199,7 @@ int InchiToInpAtom( INCHI_IOSTREAM *inp_file,
                                 bNonZeroXYZ = fabs(xyz) > MIN_BOND_LENGTH;
                                 if (q != NULL)
                                 {
-                                    memcpy(pszCoord[i] + LEN_COORD * (long long)k, p, q - p); /* djb-rwth: cast operator added */
+                                    memcpy(pszCoord[i] + LEN_COORD * (long long)k, p, inchi_min(q - p, LEN_COORD)); /* djb-rwth: cast operator added */
                                     if (*q == ',')
                                         q++;
                                     p = q;
