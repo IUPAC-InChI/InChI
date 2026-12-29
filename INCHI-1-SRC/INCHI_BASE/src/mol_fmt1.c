@@ -1401,7 +1401,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
     S_SHORT  num_atoms = ctab->n_atoms;
     S_SHORT  num_bonds = ctab->n_bonds;
     int j, index = -1, ret;
-    char  stmp[4], stmplong[81];
+    char  stmp[5], stmplong[81];
     S_SHORT sg_nums[SG_NUMS_SIZE], sg_num = -1, sg_atoms[SG_LIST_SIZE], sg_bonds[SG_LIST_SIZE], tmp;
     int q, fail = 0, len;
     /* djb-rwth: removing redundant variables */
@@ -1430,7 +1430,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
         for (j = 0; j < num_entries; j++)
         {
             fail = 0 > MolfileReadField( &sg_nums[j], 0, MOL_FMT_SHORT_INT_DATA, &p ) ||
-                0 > MolfileReadField( stmp, 4, MOL_FMT_STRING_DATA, &p );
+                0 > MolfileReadField( stmp, sizeof( stmp ) - 1, MOL_FMT_STRING_DATA, &p );
             if (!fail)
             {
                 int type = MOL_FMT_M_STY_NON;
@@ -1511,7 +1511,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
         for (j = 0; j < num_entries; j++)
         {
             fail = 0 > MolfileReadField( &sg_nums[j], 0, MOL_FMT_SHORT_INT_DATA, &p ) ||
-                0 > MolfileReadField( stmp, 4, MOL_FMT_STRING_DATA, &p );
+                0 > MolfileReadField( stmp, sizeof( stmp ) - 1, MOL_FMT_STRING_DATA, &p );
             if (!fail)
             {
                 index = MolFmtSgroups_GetIndexBySgroupId( sg_nums[j], &( ctab->sgroups ) );
@@ -1594,7 +1594,7 @@ int MolfileReadSgroupOfPolymer( MOL_FMT_CTAB* ctab,
         for (j = 0; j < num_entries; j++)
         {
             fail = 0 > MolfileReadField( &sg_nums[j], 0, MOL_FMT_SHORT_INT_DATA, &p )
-                   || 0 > MolfileReadField( stmp, 4, MOL_FMT_STRING_DATA, &p );
+                   || 0 > MolfileReadField( stmp, sizeof( stmp ) - 1, MOL_FMT_STRING_DATA, &p );
             if (!fail)
             {
                 index = MolFmtSgroups_GetIndexBySgroupId( sg_nums[j], &( ctab->sgroups ) );
