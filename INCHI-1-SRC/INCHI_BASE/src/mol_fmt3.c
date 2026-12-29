@@ -1003,6 +1003,7 @@ int MolfileV3000ReadCollections(MOL_FMT_CTAB *ctab,
         if (nc < 1)
         {
             p = NULL;
+            line = NULL; /* Reset line pointer since buffer was freed */
         }
         else
         {
