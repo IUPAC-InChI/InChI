@@ -8040,15 +8040,13 @@ exit_function:
 #endif
                 astar1 = pd->units[iu]->cap1;
                 astar2 = pd->units[iu]->cap2;
-                if (0 == pd->units[iu]->nb)
-                {
-                    continue;
-                }
                 if (ret == RI_ERR_SYNTAX)
                 {
                     break;
                 }
-                if (astar1 > maxats || astar1 <= 0 || astar2 > maxats || astar2 <= 0)
+                /* With nb == 0 a cap may be an explicit H, which na_total does not count; such caps are checked before use. */
+                if (0 != pd->units[iu]->nb &&
+                    (astar1 > maxats || astar1 <= 0 || astar2 > maxats || astar2 <= 0))
                 {
                     ret = RI_ERR_SYNTAX;
                     break;

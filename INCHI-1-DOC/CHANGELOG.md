@@ -13,6 +13,7 @@
 - Fixed inconsistent pseudoatom classification during reverse conversion of two-ended polymer SRUs with mixed pseudoatom and non-pseudoatom caps, aligning it with forward polymer preprocessing.
 - Fixed undefined behaviour in `Canon_INChI3()` caused by zero-length `memcpy()` operations with null pointers during non-isotopic and isotopic stereochemical canonicalization.
 - Fixed a memory leak in `ParseSegmentMobileH()` caused by overwriting an allocated hydrogen array during Fixed-H layer processing.
+- Fixed out-of-bounds reads in `GetStructFromINCHI()` for polymer units in star-atom notation whose backbone bonds in the `/z` layer refer to atoms that do not exist. Such strings are now rejected with a syntax error.
 
 ## v2027.1-molecular_inorganics_beta1 2026-12-03
 
