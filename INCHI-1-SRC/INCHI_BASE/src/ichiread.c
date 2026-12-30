@@ -8044,7 +8044,7 @@ exit_function:
                 {
                     break;
                 }
-                /* With nb == 0 a cap may be an explicit H, which na_total does not count; such caps are checked before use. */
+                /* With nb == 0 caps out of range are accepted here and skipped later. */
                 if (0 != pd->units[iu]->nb &&
                     (astar1 > maxats || astar1 <= 0 || astar2 > maxats || astar2 <= 0))
                 {

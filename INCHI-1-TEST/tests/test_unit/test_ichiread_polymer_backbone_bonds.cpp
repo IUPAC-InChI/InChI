@@ -40,8 +40,10 @@ TEST(test_ichiread_polymer_backbone_bonds, rejects_first_number_past_last_atom)
     EXPECT_EQ(inchi_to_struct(TWO_CARBON_SRU "(5,4-1,6)"), inchi_Ret_ERROR);
 }
 
-TEST(test_ichiread_polymer_backbone_bonds, accepts_explicit_hydrogen_as_cap)
+TEST(test_ichiread_polymer_backbone_bonds, still_accepts_cap_past_last_heavy_atom)
 {
-    /* Cap 5 is a terminal H, not counted among the four heavy atoms. */
-    EXPECT_NE(inchi_to_struct("InChI=1B/C2H6O2/c3-1-2-4-5/h3H,1-2H2/z101-1-2,4(5,3-4,1)"), inchi_Ret_ERROR);
+    /* There are four heavy atoms. Only backbone bonds are limited to them, not caps. */
+    const int ret = inchi_to_struct("InChI=1B/C2H6O2/c3-1-2-4-5/h3H,1-2H2/z101-1-2,4(5,3-4,1)");
+
+    EXPECT_TRUE(ret == inchi_Ret_OKAY || ret == inchi_Ret_WARNING) << "returned " << ret;
 }
