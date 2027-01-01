@@ -2694,7 +2694,7 @@ int INCHI_DECL GetStructFromINCHIEx( inchi_InputINCHI *inpInChI,
     input_file->s.nAllocatedLength = input_file->s.nUsedLength;
     input_file->s.nPtr = 0;
     */
-    inchi_ios_print_nodisplay( input_file, inpInChI->szInChI );
+    inchi_ios_print_nodisplay( input_file, "%s", inpInChI->szInChI );
 
     /* buffer for the message */
     /* outStruct->szMessage = (char *)inchi_calloc( MAX_MSG_LEN, sizeof(outStruct->szMessage[0])); */

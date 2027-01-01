@@ -505,7 +505,7 @@ int MakeDelim( const char       *szTailingDelim,
         return 0;
     }
 
-    n = inchi_strbuf_printf( buf, szTailingDelim );
+    n = inchi_strbuf_printf( buf, "%s", szTailingDelim );
     if (-1 == n)
     {
         *bOverflow |= 1;
