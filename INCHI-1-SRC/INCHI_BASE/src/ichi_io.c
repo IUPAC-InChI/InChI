@@ -8,6 +8,7 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <time.h>
+#include <limits.h>
 
 #include "mode.h"
 #include "ichi_io.h"
@@ -34,7 +35,8 @@ extern void(*FWPUSH) (const char* s);
 int inchi_ios_str_getc(INCHI_IOSTREAM* ios);
 char* inchi_ios_str_gets(char* szLine, int len, INCHI_IOSTREAM* ios);
 char* inchi_ios_str_getsTab(char* szLine, int len, INCHI_IOSTREAM* ios);
-int GetMaxPrintfLength(const char* lpszFormat, va_list argList);
+static int inchi_str_reserve(INCHI_IOS_STRING* buf, long long size, int incr_size);
+static int inchi_str_vprintf(INCHI_IOS_STRING* buf, int npos, int incr_size, const char* lpszFormat, va_list argList);
 char* inchi_fgetsTab(char* szLine, int len, FILE* f);
 int inchi_vfprintf(FILE* f, const char* lpszFormat, va_list argList);
 
@@ -453,45 +455,9 @@ int inchi_ios_print(INCHI_IOSTREAM* ios, const char* lpszFormat, ...)
     if (ios->type == INCHI_IOS_TYPE_STRING)
     {
         /* output to string buffer */
-        int max_len;
         my_va_start(argList, lpszFormat);
-        max_len = GetMaxPrintfLength(lpszFormat, argList);
+        ret = inchi_str_vprintf(&ios->s, ios->s.nUsedLength, INCHI_ADD_STR_LEN, lpszFormat, argList);
         va_end(argList);
-        if (max_len >= 0)
-        {
-            /* djb-rwth: fixing oss-fuzz issue #30152 */
-            int  nAddLength = inchi_max(INCHI_ADD_STR_LEN, max_len + 1);
-            long long new_str_len = (long long)ios->s.nAllocatedLength + (long long)nAddLength;
-            if (ios->s.nAllocatedLength - ios->s.nUsedLength <= max_len)
-            {
-                /* enlarge output string */
-                char* new_str = (char*)inchi_calloc(new_str_len, sizeof(char)); /* djb-rwth: cast operators added */
-                if (new_str)
-                {
-                    if (ios->s.pStr)
-                    {
-                        if (ios->s.nUsedLength > 0)
-                        {
-                            memcpy(new_str, ios->s.pStr, sizeof(new_str[0]) * ios->s.nUsedLength);
-                        }
-                        inchi_free(ios->s.pStr);
-                    }
-                    ios->s.pStr = new_str;
-                    ios->s.nAllocatedLength += nAddLength;
-                }
-                else
-                {
-                    return -1; /* failed */
-                }
-            }
-            /* output */
-            my_va_start(argList, lpszFormat);
-            ret = vsprintf(ios->s.pStr + ios->s.nUsedLength, lpszFormat, argList); /* djb-rwth: not using vsnprintf due to variable length argument */
-            va_end(argList);
-            if (ret >= 0)
-            {
-                ios->s.nUsedLength += ret;
-            }
 #ifdef TARGET_LIB_FOR_WINCHI
 #if 0
             if (FWPRINT)
@@ -502,9 +468,7 @@ int inchi_ios_print(INCHI_IOSTREAM* ios, const char* lpszFormat, ...)
             }
 #endif
 #endif
-            return ret;
-        }
-        return -1;
+        return ret;
     }
 
     else if (ios->type == INCHI_IOS_TYPE_FILE)
@@ -581,87 +545,11 @@ int inchi_ios_print_nodisplay( INCHI_IOSTREAM * ios,
     if (ios->type == INCHI_IOS_TYPE_STRING)
     {
         /* output to string buffer */
-        int ret = 0, max_len;
+        int ret;
         my_va_start( argList, lpszFormat );
-        max_len = GetMaxPrintfLength( lpszFormat, argList );
+        ret = inchi_str_vprintf( &ios->s, ios->s.nUsedLength, INCHI_ADD_STR_LEN, lpszFormat, argList );
         va_end( argList );
-        if (max_len >= 0)
-        {
-            /* djb-rwth: fixing oss-fuzz issue #30163 */
-            int  nAddLength = inchi_max(INCHI_ADD_STR_LEN, max_len);
-            long long new_str_len = (long long)ios->s.nAllocatedLength + (long long)nAddLength;
-            if (ios->s.nAllocatedLength - ios->s.nUsedLength <= max_len)
-            {
-                /* enlarge output string */
-                char* new_str = (char*)inchi_calloc(new_str_len, sizeof(new_str[0])); /* djb-rwth: cast operators added */
-                if (new_str)
-                {
-                    if (ios->s.pStr)
-                    {
-                        if (ios->s.nUsedLength > 0)
-                        {
-                            memcpy( new_str, ios->s.pStr, sizeof( new_str[0] )*ios->s.nUsedLength );
-                        }
-                        inchi_free( ios->s.pStr );
-                    }
-                    ios->s.pStr = new_str;
-                    ios->s.nAllocatedLength += nAddLength;
-                }
-                else
-                {
-                    return -1; /* failed */
-                }
-            }
-            /* output */
-            /* djb-rwth: fixing oss-fuzz issue #67676 */
-            my_va_start(argList, lpszFormat);
-            size_t remaining_length = (size_t)(ios->s.nAllocatedLength - ios->s.nUsedLength);
-            ret = vsnprintf(ios->s.pStr + ios->s.nUsedLength, remaining_length, lpszFormat, argList);
-            va_end(argList);
-
-            /* djb-rwth: if vsnprintf fails, try again with + 1 */
-            if (ret < 0 || (size_t)ret >= remaining_length)
-            {
-                long long str_length_extension;
-                if (ret >= 0)
-                {
-                    str_length_extension = (long long)ret + 1;
-                }
-                else
-                {
-                    str_length_extension = (long long)max_len + 1;
-                }
-                long long new_str_length = (long long)ios->s.nAllocatedLength + str_length_extension;
-                char* new_str = (char*)inchi_calloc(new_str_length, sizeof(new_str[0]));
-                if (!new_str)
-                {
-                    return -1;
-                }
-                if (ios->s.pStr)
-                {
-                    if (ios->s.nUsedLength > 0)
-                    {
-                        memcpy(new_str, ios->s.pStr, sizeof(new_str[0]) * ios->s.nUsedLength);
-                    }
-                    inchi_free(ios->s.pStr);
-                }
-                ios->s.pStr = new_str;
-                ios->s.nAllocatedLength += (int)str_length_extension;
-
-                // try printing again
-                my_va_start(argList, lpszFormat);
-                size_t remainingLength2 = (size_t)(ios->s.nAllocatedLength - ios->s.nUsedLength);
-                ret = vsnprintf(ios->s.pStr + ios->s.nUsedLength, remainingLength2, lpszFormat, argList);
-                va_end(argList);
-            }
-
-            if (ret >= 0)
-            {
-                ios->s.nUsedLength += ret;
-            }
-            return ret;
-        }
-        return -1;
+        return ret;
     }
 
     else if (ios->type == INCHI_IOS_TYPE_FILE)
@@ -723,50 +611,10 @@ int inchi_ios_eprint(INCHI_IOSTREAM* ios, const char* lpszFormat, ...)
         /* was #if ( defined(TARGET_API_LIB) || defined(INCHI_STANDALONE_EXE) ) */
     {
         /* output to string buffer */
-        int max_len, nAddLength = 0;
-        char* new_str = NULL;
-
         my_va_start(argList, lpszFormat);
-        max_len = GetMaxPrintfLength(lpszFormat, argList);
+        ret = inchi_str_vprintf(&ios->s, ios->s.nUsedLength, INCHI_ADD_STR_LEN, lpszFormat, argList);
         va_end(argList);
-
-        if (max_len >= 0)
-        {
-            if (ios->s.nAllocatedLength - ios->s.nUsedLength <= max_len)
-            {
-                /* enlarge output string */
-                nAddLength = inchi_max(INCHI_ADD_STR_LEN, max_len + 1);
-                new_str = (char*)inchi_calloc((long long)ios->s.nAllocatedLength + (long long)nAddLength, sizeof(new_str[0])); /* djb-rwth: cast operators added */
-                if (new_str)
-                {
-                    if (ios->s.pStr)
-                    {
-                        if (ios->s.nUsedLength > 0)
-                        {
-                            memcpy(new_str, ios->s.pStr, sizeof(new_str[0]) * ios->s.nUsedLength);
-                        }
-                        inchi_free(ios->s.pStr);
-                    }
-                    ios->s.pStr = new_str;
-                    ios->s.nAllocatedLength += nAddLength;
-                }
-                else
-                {
-                    return -1; /* failed */
-                }
-            }
-
-            /* output */
-            my_va_start(argList, lpszFormat);
-            ret = vsprintf(ios->s.pStr + ios->s.nUsedLength, lpszFormat, argList);
-            va_end(argList);
-            if (ret >= 0)
-            {
-                ios->s.nUsedLength += ret;
-            }
-            return ret;
-        }
-        return -1;
+        return ret;
     }
 
     else if (ios->type == INCHI_IOS_TYPE_FILE)
@@ -1052,270 +900,104 @@ char* inchi_fgetsLf(char* line, int line_len, INCHI_IOSTREAM* inp_stream)
 }
 
 
-/****************************************************************************
-    Estimate printf string length.
-
-    The code is based on Microsoft Knowledge Base article Q127038:
-    "FIX: CString::Format Gives Assertion Failed, Access Violation"
-    (Related to Microsoft Visual C++, 32-bit Editions, versions 2.0, 2.1)
-****************************************************************************/
-
-#define FORCE_ANSI      0x10000
-#define FORCE_UNICODE   0x20000
-
-/****************************************************************************
- Formatting (using wsprintf style formatting)
-****************************************************************************/
-int GetMaxPrintfLength(const char* lpszFormat, va_list argList)
+/**
+ * @brief Make sure that the string buffer can hold 'size' bytes, growing it if necessary.
+ *
+ * @param buf String buffer
+ * @param size Number of bytes needed, including the terminating '\0'
+ * @param incr_size Minimum number of bytes to grow by; a default is used if it is not positive
+ * @return 0 on success; -1 on failure, with buf left unchanged
+ */
+static int inchi_str_reserve(INCHI_IOS_STRING* buf, long long size, int incr_size)
 {
-    /*ASSERT(AfxIsValidString(lpszFormat, FALSE));*/
-    const char* lpsz;
-    int nMaxLen, nWidth, nPrecision, nModifier, nItemLen;
+    long long new_size;
+    char* new_str;
 
-    nMaxLen = 0;
-    /* make a guess at the maximum length of the resulting string */
-    for (lpsz = lpszFormat; *lpsz; lpsz++)
+    if (size <= buf->nAllocatedLength)
     {
-        /* moved from below for C syntax reason - 2024-09-01 DT */
-        /* djb-rwth: return values needed for va_arg; djb-rwth: ignoring LLVM warnings: function returning value */
-        int ivarg;
-        double dvarg;
-        void* ivvarg;
-        int* ipvarg;
-
-        /* handle '%' character, but watch out for '%%' */
-        if (*lpsz != '%' || *(++lpsz) == '%')
-        {
-            nMaxLen += 1;
-            continue;
-        }
-
-        nItemLen = 0;
-
-        /*  handle '%' character with format */
-        nWidth = 0;
-        for (; *lpsz; lpsz++)
-        {
-            /* check for valid flags */
-            if (*lpsz == '#')
-            {
-                nMaxLen += 2;   /* for '0x' */
-            }
-            else if (*lpsz == '*')
-            {
-                nWidth = va_arg(argList, int);
-            }
-            else if (*lpsz == '-' || *lpsz == '+' || *lpsz == '0'
-                || *lpsz == ' ')
-            {
-                ;
-            }
-            else /* hit non-flag character */
-            {
-                break;
-            }
-        }
-        /* get width and skip it */
-        if (nWidth == 0)
-        {
-            /* width indicated by */
-            nWidth = atoi(lpsz);
-            for (; *lpsz && isdigit(*lpsz); lpsz++)
-            {
-                ;
-            }
-        }
-        /*ASSERT(nWidth >= 0);*/
-        if (nWidth < 0)
-        {
-            goto exit_error; /* instead of exception */
-        }
-
-        nPrecision = 0;
-        if (*lpsz == '.')
-        {
-            /* skip past '.' separator (width.precision)*/
-            lpsz++;
-
-            /* get precision and skip it*/
-            if (*lpsz == '*')
-            {
-                nPrecision = va_arg(argList, int);
-                lpsz++;
-            }
-            else
-            {
-                nPrecision = atoi(lpsz);
-                for (; *lpsz && isdigit(*lpsz); lpsz++)
-                {
-                    ;
-                }
-            }
-            if (nPrecision < 0)
-            {
-                goto exit_error; /* instead of exception */
-            }
-        }
-
-        /* should be on type modifier or specifier */
-        nModifier = 0;
-        switch (*lpsz)
-        {
-            /* modifiers that affect size */
-        case 'h':
-            switch (lpsz[1])
-            {
-            case 'd':
-            case 'i':
-            case 'o':
-            case 'x':
-            case 'X':
-            case 'u':
-                /* short unsigned, short double, etc. -- added to the original MS example */
-                /* ignore the fact that these modifiers do affect size */
-                lpsz++;
-                break;
-            default:
-                nModifier = FORCE_ANSI;
-                lpsz++;
-                break;
-            }
-            break;
-        case 'l':
-            switch (lpsz[1])
-            {
-            case 'd':
-            case 'i':
-            case 'o':
-            case 'x':
-            case 'X':
-            case 'u':
-            case 'f': /* long float -- post ANSI C */
-                /* long unsigned, long double, etc. -- added to the original MS example */
-                /* ignore the fact that these modifiers do affect size */
-                lpsz++;
-                break;
-            default:
-                /*
-                nModifier = FORCE_UNICODE;
-                lpsz ++;
-                break;
-                */
-                goto exit_error;  /* no UNICODE, please */
-            }
-            break;
-            /* modifiers that do not affect size */
-        case 'F':
-        case 'N':
-        case 'L':
-            lpsz++;
-            break;
-        }
-
-        /* now should be on specifier */
-
-        switch (*lpsz | nModifier)
-        {
-            /* single characters*/
-        case 'c':
-        case 'C':
-            nItemLen = 2;
-            ivarg = va_arg(argList, int); /* djb-rwth: int return value; ignoring LLVM warning */
-            break;
-        case 'c' | FORCE_ANSI:
-        case 'C' | FORCE_ANSI:
-            nItemLen = 2;
-            ivarg = va_arg(argList, int); /* djb-rwth: int return value; ignoring LLVM warning */
-            break;
-        case 'c' | FORCE_UNICODE:
-        case 'C' | FORCE_UNICODE:
-            goto exit_error;  /* no UNICODE, please */
-            /*
-            nItemLen = 2;
-            va_arg(argList, wchar_t);
-            break;
-            */
-
-            /* strings*/
-        case 's':
-        case 'S':
-            nItemLen = (int)strlen(va_arg(argList, char*));
-            nItemLen = inchi_max(1, nItemLen);
-            break;
-        case 's' | FORCE_ANSI:
-        case 'S' | FORCE_ANSI:
-            nItemLen = (int)strlen(va_arg(argList, char*));
-            nItemLen = inchi_max(1, nItemLen);
-            break;
-
-        case 's' | FORCE_UNICODE:
-        case 'S' | FORCE_UNICODE:
-            goto exit_error;  /* no UNICODE, please */
-            /*
-            nItemLen = wcslen(va_arg(argList, wchar_t*));
-            nItemLen = inchi_max(1, nItemLen);
-            break;
-            */
-        }
-
-        /* adjust nItemLen for strings */
-        if (nItemLen != 0)
-        {
-            nItemLen = inchi_max(nItemLen, nWidth);
-            if (nPrecision != 0)
-            {
-                nItemLen = inchi_min(nItemLen, nPrecision);
-            }
-        }
-        else
-        {
-            switch (*lpsz)
-            {
-                /* integers */
-            case 'd':
-            case 'i':
-            case 'u':
-            case 'x':
-            case 'X':
-            case 'o':
-                ivarg = va_arg(argList, int); /* djb-rwth: int return value; ignoring LLVM warning */
-                nItemLen = 32;
-                nItemLen = inchi_max(nItemLen, nWidth + nPrecision);
-                break;
-
-            case 'e':
-            case 'f':
-            case 'g':
-            case 'G':
-                dvarg = va_arg(argList, double); /* djb-rwth: double return value; ignoring LLVM warning */
-                nItemLen = 32;
-                nItemLen = inchi_max(nItemLen, nWidth + nPrecision);
-                break;
-
-            case 'p':
-                ivvarg = va_arg(argList, void*); /* djb-rwth: void* return value; ignoring LLVM warning */
-                nItemLen = 32;
-                nItemLen = inchi_max(nItemLen, nWidth + nPrecision);
-                break;
-
-                /* no output */
-            case 'n':
-                ipvarg = va_arg(argList, int*); /* djb-rwth: int* return value; ignoring LLVM warning */
-                break;
-
-            default:
-                /*ASSERT(FALSE);*/  /* unknown formatting option*/
-                goto exit_error; /* instead of exception */
-            }
-        }
-
-        /* adjust nMaxLen for output nItemLen */
-        nMaxLen += nItemLen;
+        return 0;
     }
-    return nMaxLen;
+    if (size > INT_MAX)
+    {
+        return -1; /* lengths are kept in int */
+    }
+    if (incr_size <= 0)
+    {
+        /* inchi_strbuf_reset() clears the increment */
+        incr_size = INCHI_STRBUF_SMALLER_SIZE_INCREMENT;
+    }
 
-exit_error:
-    return -1; /* wrong format */
+    new_size = inchi_max(size, (long long)buf->nAllocatedLength + incr_size);
+    new_size = inchi_min(new_size, INT_MAX);
+
+    new_str = (char*)inchi_calloc((size_t)new_size, sizeof(new_str[0]));
+    if (!new_str)
+    {
+        return -1;
+    }
+    if (buf->pStr)
+    {
+        if (buf->nUsedLength > 0)
+        {
+            memcpy(new_str, buf->pStr, sizeof(new_str[0]) * buf->nUsedLength);
+        }
+        inchi_free(buf->pStr);
+    }
+    buf->pStr = new_str;
+    buf->nAllocatedLength = (int)new_size;
+
+    return 0;
+}
+
+
+/**
+ * @brief Print to the string buffer from position 'npos', growing it if necessary.
+ *
+ * The output is measured before anything is written, so it always fits into the buffer.
+ *
+ * @param buf String buffer
+ * @param npos Position in the buffer to print from
+ * @param incr_size Minimum number of bytes to grow by, see inchi_str_reserve()
+ * @param lpszFormat printf format
+ * @param argList Arguments for the format
+ * @return Number of printed characters, or -1 on failure
+ */
+static int inchi_str_vprintf(INCHI_IOS_STRING* buf,
+    int npos,
+    int incr_size,
+    const char* lpszFormat,
+    va_list argList)
+{
+    int len, ret;
+    va_list argCopy;
+
+    if (npos < 0)
+    {
+        return -1;
+    }
+
+    va_copy(argCopy, argList);
+    len = vsnprintf(NULL, 0, lpszFormat, argCopy);
+    va_end(argCopy);
+    if (len < 0)
+    {
+        return -1;
+    }
+
+    if (inchi_str_reserve(buf, (long long)npos + len + 1, incr_size) < 0)
+    {
+        return -1;
+    }
+
+    ret = vsnprintf(buf->pStr + npos, (size_t)len + 1, lpszFormat, argList);
+    if (ret != len)
+    {
+        buf->pStr[npos] = '\0';
+        return -1;
+    }
+    buf->nUsedLength = npos + ret;
+
+    return ret;
 }
 
 
@@ -1462,8 +1144,6 @@ int inchi_strbuf_create_copy(INCHI_IOS_STRING* buf2, INCHI_IOS_STRING* buf)
 ****************************************************************************/
 int inchi_strbuf_update(INCHI_IOS_STRING* buf, int new_addition_size)
 {
-    int requsted_len;
-
     if (!buf)
     {
         return -1;
@@ -1474,30 +1154,10 @@ int inchi_strbuf_update(INCHI_IOS_STRING* buf, int new_addition_size)
         return buf->nAllocatedLength;
     }
 
-    requsted_len = buf->nUsedLength + new_addition_size;
-
-    if (requsted_len >= buf->nAllocatedLength)
+    /* buf->nPtr stores size increment for this buffer */
+    if (inchi_str_reserve(buf, (long long)buf->nUsedLength + new_addition_size + 1, buf->nPtr) < 0)
     {
-        /* Expand */
-        int  nAddLength = inchi_max(buf->nPtr, new_addition_size);
-        /* buf->nPtr stores size increment for this buffer */
-        char* new_str =
-            (char*)inchi_calloc((long long)buf->nAllocatedLength + (long long)nAddLength,
-                sizeof(new_str[0])); /* djb-rwth: cast operators added */
-        if (!new_str)
-        {
-            return -1; /* failed */
-        }
-        if (buf->pStr)
-        {
-            if (buf->nUsedLength > 0)
-            {
-                memcpy(new_str, buf->pStr, sizeof(new_str[0]) * buf->nUsedLength);
-            }
-            inchi_free(buf->pStr);
-        }
-        buf->pStr = new_str;
-        buf->nAllocatedLength += nAddLength;
+        return -1; /* failed */
     }
 
     return buf->nAllocatedLength;
@@ -1510,7 +1170,7 @@ int inchi_strbuf_update(INCHI_IOS_STRING* buf, int new_addition_size)
 ****************************************************************************/
 int inchi_strbuf_printf(INCHI_IOS_STRING* buf, const char* lpszFormat, ...)
 {
-    int ret = 0, max_len;
+    int ret;
     va_list argList;
 
     if (!buf)
@@ -1519,22 +1179,8 @@ int inchi_strbuf_printf(INCHI_IOS_STRING* buf, const char* lpszFormat, ...)
     }
 
     my_va_start(argList, lpszFormat);
-    max_len = GetMaxPrintfLength(lpszFormat, argList);
+    ret = inchi_str_vprintf(buf, buf->nUsedLength, buf->nPtr, lpszFormat, argList);
     va_end(argList);
-    if (max_len < 0)
-    {
-        return 0;
-    }
-
-    inchi_strbuf_update(buf, max_len);
-
-    my_va_start(argList, lpszFormat);
-    ret = vsprintf(buf->pStr + buf->nUsedLength, lpszFormat, argList);
-    va_end(argList);
-    if (ret >= 0)
-    {
-        buf->nUsedLength += ret;
-    }
 
     return ret;
 }
@@ -1549,7 +1195,7 @@ int inchi_strbuf_printf_from(INCHI_IOS_STRING* buf,
     int npos,
     const char* lpszFormat, ...)
 {
-    int ret = 0, max_len;
+    int ret;
     va_list argList;
 
     if (!buf)
@@ -1558,24 +1204,8 @@ int inchi_strbuf_printf_from(INCHI_IOS_STRING* buf,
     }
 
     my_va_start(argList, lpszFormat);
-    max_len = GetMaxPrintfLength(lpszFormat, argList);
+    ret = inchi_str_vprintf(buf, npos, buf->nPtr, lpszFormat, argList);
     va_end(argList);
-    if (max_len < 0)
-    {
-        return 0;
-    }
-
-    max_len += npos;
-
-    inchi_strbuf_update(buf, max_len);
-
-    my_va_start(argList, lpszFormat);
-    ret = vsprintf(buf->pStr + npos, lpszFormat, argList);
-    va_end(argList);
-    if (ret >= 0)
-    {
-        buf->nUsedLength = npos + ret;
-    }
 
     return ret;
 }
@@ -1604,7 +1234,10 @@ int inchi_strbuf_getline(INCHI_IOS_STRING* buf,
         {
             return -1;
         }
-        inchi_strbuf_printf(buf, "%c", c);
+        if (inchi_strbuf_printf(buf, "%c", c) < 0)
+        {
+            return -1;
+        }
         if (c == '\n')
         {
             break;
@@ -1650,7 +1283,10 @@ int inchi_strbuf_addline(INCHI_IOS_STRING* buf,
         {
             return -1;
         }
-        inchi_strbuf_printf(buf, "%c", c);
+        if (inchi_strbuf_printf(buf, "%c", c) < 0)
+        {
+            return -1;
+        }
         if (c == '\n')
         {
             break;

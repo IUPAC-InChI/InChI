@@ -2217,7 +2217,11 @@ int str_LineEnd(const char *tag,
             if (tag_len > 0)
             {
                 int n_added = tag_len + 2 + 2;
-                inchi_strbuf_update(buf, n_added);
+                if (inchi_strbuf_update(buf, n_added) < 0)
+                {
+                    *bOverflow |= 1;
+                    return 1;
+                }
 
                 memmove(buf->pStr + tag_len, buf->pStr, (long long)buf->nUsedLength + 1); /* djb-rwth: cast operator added */
                 /* NB: trailing 0 is also memmoved */
